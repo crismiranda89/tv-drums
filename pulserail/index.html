@@ -44,8 +44,12 @@
   .shake{animation:sh .4s}
   @keyframes sh{0%,100%{transform:none}20%,60%{transform:translateX(-2vh)}40%,80%{transform:translateX(2vh)}}
   .go{color:#6dffb0!important}
+  /* Toybox home: the same corner button as Pulse Rail Kids */
+  .corner{position:fixed;top:14px;left:14px;padding:.6em 1.1em;border-radius:1.4em;border:3px solid rgba(255,255,255,.7);background:rgba(40,20,80,.45);color:#fff;font:inherit;font-weight:800;font-size:max(14px,1.35vw);letter-spacing:.06em;cursor:pointer;outline:none}
+  .corner:focus,.corner:hover{background:#ff4fa0}
 </style></head>
 <body>
+<button class="corner homeBtn f" aria-label="Toybox">⌂ Toybox</button>
 <h1>Who's playing?</h1>
 <div class="cards">
   <div class="card kids f" id="kids" tabindex="0">
@@ -79,6 +83,8 @@ var entry = '', pinOpen = false;
 function go(url) { location.href = url; }
 $('kids').onclick = function () { go(KIDS); };
 $('adults').onclick = openPin;
+var TOYBOX = /github\.io$/.test(location.hostname) ? 'https://crismiranda89.github.io/toybox/' : '/static/toybox/index.html';
+document.querySelector('.homeBtn').onclick = function () { go(TOYBOX); };
 
 // keypad
 var keys = ['1','2','3','4','5','6','7','8','9','⌫','0','OK'];
@@ -111,7 +117,7 @@ function closePin() { pinOpen = false; $('pin').classList.add('hidden'); $('adul
 $('pin').onclick = function (e) { if (e.target === $('pin')) closePin(); };
 
 // remote: arrows move focus to the nearest button that way, OK clicks, digits type, Back closes
-function scope() { return pinOpen ? $('pad').querySelectorAll('.f') : document.querySelectorAll('.cards .f'); }
+function scope() { return pinOpen ? $('pad').querySelectorAll('.f') : document.querySelectorAll('.cards .f, .homeBtn'); }
 function move(dx, dy) {
   var list = scope(), cur = document.activeElement, best = null, bd = 1e9;
   if ([].indexOf.call(list, cur) < 0) { list[0].focus(); return; }

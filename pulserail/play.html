@@ -129,6 +129,10 @@
     #results .grade{font-size:56px}#results table{font-size:13px;margin-bottom:6px}#results td{padding:1px 10px}#fps{font-size:10px;padding:3px 6px}
     .gfxRow{margin-top:6px}}
   @media (max-height:520px){h1{font-size:44px}.tag{margin:6px 0 10px}.song{padding:9px 14px;margin-bottom:8px}.song .n{font-size:18px}}
+  /* Toybox home: the same corner button as Pulse Rail Kids (top-left of every menu screen) */
+  .corner{position:absolute;top:14px;padding:.6em 1.1em;border-radius:1.4em;border:3px solid rgba(255,255,255,.5);background:rgba(255,255,255,.14);color:#fff;font:inherit;font-weight:800;font-size:max(14px,1.35vw);letter-spacing:.06em;cursor:pointer;z-index:2;text-transform:none;min-width:0;margin:0}
+  .corner.cl{left:14px}.corner:focus,.corner:hover,.corner.kf{background:#ff4fa0;outline:none}
+  .tvua .corner{font-size:30px;top:4vh}.tvua .corner.cl{left:3.5vw}
 </style>
 </head>
 <body>
@@ -158,6 +162,7 @@
   <div class="gfxRow">Graphics <div class="seg gfxSeg"></div> Auto-tune <div class="seg autoSeg"></div> Debug <div class="seg dbgSeg"></div><span class="live"></span></div>
   <div class="hint" id="hint"></div>
   <div id="vers"></div>
+  <button class="corner cl homeBtn" aria-label="Toybox">⌂ Toybox</button>
 </div>
 <div id="pause" class="ov hidden">
   <h2>PAUSED</h2>
@@ -169,6 +174,7 @@
   <div class="gfxRow">Weapon <div class="seg wpnSeg"></div> Kids mode <div class="seg kidSeg"></div></div>
   <div class="gfxRow">Record plays <div class="seg recSeg"></div><span class="recInfo"></span> <button class="btn qrBtn hidden">Send log by phone</button></div>
   <div class="gfxRow">Graphics <div class="seg gfxSeg"></div> Auto-tune <div class="seg autoSeg"></div> Debug <div class="seg dbgSeg"></div><span class="live"></span></div>
+  <button class="corner cl homeBtn" aria-label="Toybox">⌂ Toybox</button>
 </div>
 <div id="results" class="ov hidden">
   <div class="tag" id="resSong"></div>
@@ -176,6 +182,7 @@
   <div class="nb" id="resNew"></div>
   <table id="resTable"></table>
   <div class="row"><button class="btn main" id="retryBtn">Retry</button><button class="btn" id="songsBtn">Songs</button><button class="btn qrBtn hidden">Send log by phone</button></div>
+  <button class="corner cl homeBtn" aria-label="Toybox">⌂ Toybox</button>
 </div>
 <div id="calib" class="ov hidden"><div id="calDot"></div><div id="calText"></div></div>
 <div id="test" class="ov hidden">
@@ -219,7 +226,7 @@ if (TVUA) document.documentElement.classList.add('tvua');
 const R = new THREE.WebGLRenderer({ canvas, antialias: TIER.aa, powerPreference: PROFILE === 'pc' ? 'high-performance' : 'default' });
 R.setPixelRatio(Math.min(window.devicePixelRatio || 1, TIER.pr));
 R.outputColorSpace = THREE.SRGBColorSpace;
-const VERSION = 12;
+const VERSION = 13;   // v13: Toybox home button on the menus
 // ---------- live quality knobs + Auto-tune ----------
 // Auto-tune (on by default, can be switched off) walks down a ladder, cheapest-looking loss first,
 // and climbs back when frames are fast again. Off = the chosen quality stays fixed.
@@ -1653,6 +1660,9 @@ setWeapon(weapon); setLevel(0); if (QS.has('debug') || localStorage.getItem(DKEY
 requestAnimationFrame(frame);
 window.__pr = { get state() { return state; }, stats, startSong, fire, setAim: setAimPx, get beat() { return songBeat(); }, get profile() { return PROFILE; },
   get live() { return live.length; }, openQr, benchBegin, get bench() { return { on: BENCH, stage: benchStage, label: benchLabel }; }, detailUrl, get qrOpen() { return qrOpen; }, qrUrl, setRec, get rec() { return rec; }, logQueue, setWeapon, setKids, get kids() { return KIDS; }, setDebug, startProbe, setAutoTune, setLevel, get q() { return Q; }, get probe() { return probe; }, get probeRes() { return probeRes; }, get weapon() { return weapon; }, census: () => census(), info: () => R.info.render, get bullets() { return bullets.length; }, get chartLeft() { return chart.length; }, songs: SONGS, end: () => { if (run) { run.t0 -= 1e4; } } };
+// Toybox home button (same as Pulse Rail Kids): back to the Toybox hub
+const TOYBOX = /\/toybox\//.test(location.pathname) ? '../index.html' : /github\.io$/.test(location.hostname) ? 'https://crismiranda89.github.io/toybox/' : '/static/toybox/index.html';
+document.querySelectorAll('.homeBtn').forEach(b => { b.onclick = e => { e.stopPropagation(); try { if (typeof ac !== 'undefined' && ac) ac.suspend(); } catch (er) {} location.href = TOYBOX; }; });
 </script>
 </body>
 </html>
