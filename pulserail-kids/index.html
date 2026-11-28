@@ -202,6 +202,7 @@
 <div id="settings" class="ov hidden">
   <h2>SETTINGS</h2>
   <div class="gfxRow">Who's playing <div class="seg modeSeg"></div></div>
+  <div class="gfxRow">Music <div class="seg musSeg"></div></div>
   <div class="gfxRow">Record plays <div class="seg recSeg"></div><span class="recInfo"></span></div>
   <div class="row"><button class="btn repBtn">📤 Send report to Cris</button><button class="btn qrBtn hidden crisOnly">Send log by phone</button></div>
   <div class="setNote guestOnly">Play a song or two with Record plays on, then press Send report and send it to Cris (WhatsApp, e-mail…). It has the game's speed and scores, nothing else.</div>
@@ -283,7 +284,7 @@ if (TVUA) document.documentElement.classList.add('tvua');
 const R = new THREE.WebGLRenderer({ canvas, antialias: TIER.aa, powerPreference: /^(pc|ultra|max)$/.test(PROFILE) ? 'high-performance' : 'default' });
 R.setPixelRatio(Math.min(window.devicePixelRatio || 1, TIER.pr));
 R.outputColorSpace = THREE.SRGBColorSpace;
-const VERSION = 'K24' + (ULTRA_V ? ULTRA_V : ''), KIDGAME = true;
+const VERSION = 'K25' + (ULTRA_V ? ULTRA_V : ''), KIDGAME = true;
 // ---------- live quality knobs + Auto-tune ----------
 // Auto-tune (on by default, can be switched off) walks down a ladder, cheapest-looking loss first,
 // and climbs back when frames are fast again. Off = the chosen quality stays fixed.
@@ -1178,6 +1179,20 @@ const SONGS = [
     prog: [[0, 'M'], [9, 'm'], [5, 'M'], [7, 'M']], arp: [0, 1, 2, 3, 4, 3, 2, 1, 0, 2, 4, 5, 4, 2, 1, 2],
     order: 'IVVBDDDVVBDDDO' },
 ];
+// K25: real recorded-style music per song (made with ACE-Step 1.5, stretched to the exact BPM; off = first downbeat in the file, s).
+// tools/kids-music/pick.py writes these numbers. Music "Classic" keeps the old built-in synth.
+const TRACKS = { 'kids-candy': { file: 'music/candy.mp3', off: 1.314 }, 'kids-bubble': { file: 'music/bubble.mp3', off: 1.482 }, 'kids-rainbow': { file: 'music/rainbow.mp3', off: 0.568 } };
+let MUSIC = localStorage.getItem('pulserail.music') || 'new';
+const trackBytes = {};   // fetched on load so a song starts without waiting for the network
+function fetchTracks() { for (const id in TRACKS) if (!trackBytes[id]) trackBytes[id] = fetch(TRACKS[id].file).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null); }
+if (MUSIC === 'new') fetchTracks();
+async function trackBuf(sg) {   // decoded once per song, kept for replays
+  const T = TRACKS[sg.id]; if (!T || MUSIC !== 'new') return null;
+  if (T.buf) return T.buf; fetchTracks();
+  const bytes = await trackBytes[sg.id]; if (!bytes) return null;
+  try { T.buf = await new Promise((ok, no) => ac.decodeAudioData(bytes.slice(0), ok, no)); } catch (e) { recEvent && recEvent('track decode failed ' + sg.id); return null; }
+  return T.buf;
+}
 function chordAt(sg, bar) { const ch = sg.prog[bar % sg.prog.length]; const root = sg.key + ch[0], third = ch[1] === 'm' ? 3 : 4; return { root, tones: [0, third, 7, 12, 12 + third, 19].map(x => root + x) }; }
 
 // ---------- chart: when and where enemies appear, and when they shoot ----------
@@ -1225,6 +1240,9 @@ function startSong(i) {   // v16: a new palette means a world rebuild; show a ca
   if (songLoading) return;
   initAudio(); if (ac.state === 'suspended') ac.resume();
   if (run) stopRun();
+  const T = TRACKS[SONGS[i].id];
+  if (MUSIC === 'new' && T && !T.buf && !T.failed) { songLoading = true; $('getReady').classList.remove('hidden');
+    trackBuf(SONGS[i]).then(b => { if (!b) T.failed = true; songLoading = false; $('getReady').classList.add('hidden'); startSong(i); }); return; }
   if (!world || PAL !== PALS[SONGS[i].pal]) { songLoading = true; $('getReady').classList.remove('hidden');
     requestAnimationFrame(() => requestAnimationFrame(() => { try { startSongNow(i); } finally { songLoading = false; $('getReady').classList.add('hidden'); } })); return; }
   startSongNow(i);
@@ -1237,15 +1255,18 @@ function startSongNow(i) {
   chart = makeChart(song); live.forEach(e => scene.remove(e.g)); live = []; bullets.forEach(b => scene.remove(b.g)); bullets = [];
   resetStats(); stats.total = chart.length;
   musicBus.gain.cancelScheduledValues(ac.currentTime); musicBus.gain.setValueAtTime(0.8, ac.currentTime);
-  run = Object.assign(makeRun(spb()), { t0: ac.currentTime + 0.35, step: 0, totalBars: song.order.length * 2, endDone: false });
+  const T = MUSIC === 'new' && TRACKS[song.id], buf = T && T.buf, lead = 0.35 + (buf ? T.off : 0);
+  run = Object.assign(makeRun(spb()), { t0: ac.currentTime + lead, step: 0, totalBars: song.order.length * 2, endDone: false });
   run.nextT = run.t0;
-  cam.position.set(0, 1.7, 0.35 / spb() * U); placeSegments(cam.position.z);
+  if (buf) { const src = ac.createBufferSource(); src.buffer = buf; run.trackGain = gainTo(run.bus, 0.85); src.connect(run.trackGain); src.start(run.t0 - T.off); run.src = src; }
+  cam.position.set(0, 1.7, lead / spb() * U); placeSegments(cam.position.z);
   showOnly(null); $('hud').classList.remove('hidden'); state = 'play'; updateHud(); updateAimMode();
   if (ctl === 'pistol' && localStorage.getItem('pulserail.cal') === null && !AUTOPLAY) startCalib(true);
 }
 function stopRun() {
   if (rec) recStop('left the song');
   if (!run) return; const r = run; run = null;
+  if (r.src) try { r.src.stop(ac.currentTime + 0.1); } catch (e) {}
   try { r.bus.gain.setValueAtTime(r.bus.gain.value, ac.currentTime); r.bus.gain.linearRampToValueAtTime(0, ac.currentTime + 0.08); setTimeout(() => r.bus.disconnect(), 300); } catch (e) {}
 }
 function sched() {
@@ -1257,6 +1278,7 @@ function sched() {
 setInterval(sched, 40);
 function scheduleStep(s, t) {
   const sg = song, bar = s >> 4, st = s & 15, b = spb();
+  if (run.src) { if (s === run.totalBars * 16) { const g = run.trackGain.gain; g.setValueAtTime(g.value, t + b * 2); g.linearRampToValueAtTime(0, t + b * 2 + 3); } return; }
   if (bar >= run.totalBars) { const c = chordAt(sg, 0); I.crash(run, t, 0.9); I.kick(run, t, 1); I.pad(run, t, c.tones.slice(0, 3), b * 6, 0.09); I.bass(run, t, c.root - 12, b * 4, 0.4); I.lead(run, t, c.root + 12, b * 2, 0.15); return; }
   const sec = sg.order[bar >> 1], half = bar & 1, P = SEC[sec], c = chordAt(sg, bar);
   const prev = bar >= 2 ? sg.order[(bar >> 1) - 1] : '';
@@ -1710,7 +1732,7 @@ document.querySelectorAll('.wpnSeg').forEach(seg => WIDS.forEach(w => segBtn(seg
 $('fps').onclick = () => setDebug(!dbgOn);
 (function versions() {   // kids edition: link back to the grown-up game
   const pages = /github\.io$/.test(location.hostname);
-  $('vers').innerHTML = 'KIDS v23' + (ULTRA_V ? ' · Ultra ' + ULTRA_V.toUpperCase() : '') + ' · <a href="' + (pages ? '../pulserail/' : '/pulserail') + '">Pulse Rail (grown-ups)</a>';
+  $('vers').innerHTML = 'KIDS v25' + (ULTRA_V ? ' · Ultra ' + ULTRA_V.toUpperCase() : '') + ' · <a href="' + (pages ? '../pulserail/' : '/pulserail') + '">Pulse Rail (grown-ups)</a>';
 })();
 
 // ---------- fps chip + debug overlay ----------
@@ -2020,6 +2042,9 @@ $('qrClose').onclick = e => { e.stopPropagation(); closeQr(); };
 document.querySelectorAll('.qrBtn').forEach(b => { b.onclick = e => { e.stopPropagation(); openQr(); }; });
 document.querySelectorAll('.amSeg').forEach(seg => { const set = v => { AUTO_MEASURE = v; localStorage.setItem(AMKEY, v ? '1' : '0'); seg.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', (i === 0) === v)); };
   segBtn(seg, 'On', AUTO_MEASURE, () => set(true)); segBtn(seg, 'Off', !AUTO_MEASURE, () => set(false)); });
+function setMusic(m) { MUSIC = m; localStorage.setItem('pulserail.music', m); if (m === 'new') fetchTracks();
+  document.querySelectorAll('.musSeg button').forEach((b, i) => b.classList.toggle('on', (i === 0) === (m === 'new'))); recEvent('music ' + m); }
+document.querySelectorAll('.musSeg').forEach(seg => { segBtn(seg, 'New', MUSIC === 'new', () => setMusic('new')); segBtn(seg, 'Classic', MUSIC !== 'new', () => setMusic('classic')); });
 document.querySelectorAll('.recSeg').forEach(seg => { segBtn(seg, 'On', REC, () => setRec(true)); segBtn(seg, 'Off', !REC, () => setRec(false)); });
 recInfo(); if (logQueue().length) setTimeout(sendLogs, 3000);
 // Measure: switch each layer off for ~1 s and compare the frame time with the layers on

@@ -1,0 +1,23 @@
+{
+ "candy": {
+  "file": "music/candy.mp3",
+  "off": 1.314,
+  "seed": 1005,
+  "stretch": 1.01063,
+  "model": "ACE-Step 1.5 turbo"
+ },
+ "bubble": {
+  "file": "music/bubble.mp3",
+  "off": 1.482,
+  "seed": 1117,
+  "stretch": 1.00981,
+  "model": "ACE-Step 1.5 turbo"
+ },
+ "rainbow": {
+  "file": "music/rainbow.mp3",
+  "off": 0.568,
+  "seed": 1007,
+  "stretch": 0.99991,
+  "model": "ACE-Step 1.5 turbo"
+ }
+}
