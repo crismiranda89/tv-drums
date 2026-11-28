@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Pulse Rail Kids · Ending B</title><link rel="icon" href="data:,"><link rel="stylesheet" href="endings.css"></head>
+<body><canvas id="cv"></canvas>
+<script src="endings.js"></script>
+<script>
+let ctx;
+/* Ending B · Rainbow Parade: a big rainbow grows across the sky, the Boppers float up on balloons and wave, confetti falls. */
+const RB = ['#ff6b6b', '#ffa94d', '#ffe066', '#69db7c', '#4dabf7', '#748ffc', '#b197fc'];
+const BAL = ['#ff6fae', '#ffd34d', '#5ec8ff', '#9b7bff', '#5fe08a', '#ff9a5a', '#ff6b6b', '#4dabf7', '#ffe066', '#b197fc'];
+let rain;
+function balloons() { const n = E.portrait ? 6 : 10, L = [];
+  for (let i = 0; i < n; i++) { const fx = (i + 0.5) / n; L.push({ fx, d: 1.4 + ((i * 7) % n) * 0.22, fy: 0.16 + ((i * 5) % 4) * 0.09 + (Math.abs(fx - 0.5) < 0.2 ? 0.1 : 0), col: BAL[i % BAL.length], bop: E.BOP[(i + 2) % 6], ph: i * 1.7 }); }
+  return L; }
+E.setup({
+  id: 'b', title: 'Rainbow Parade', next: 'c.html', card: 8.6,
+  blurb: 'A big rainbow grows across the sky, the Boppers float up on balloons and wave at you, and confetti rains down.',
+  start() { rain = 0; },
+  music(at) {
+    const b = 60 / 112, C = [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]], bass = [48, 43, 45, 41];
+    const mel = [76, 79, 84, 79, 81, 79, 76, 74, 74, 79, 83, 79, 81, 77, 74, 72, 72, 76, 79, 81, 84, 81, 79, 76, 77, 81, 84, 86, 88, 84, 86, 88];
+    for (let bar = 0; bar < 4; bar++) { const t = at + bar * 4 * b;
+      E.pad(C[bar], t, 4 * b, 0.03); for (let q = 0; q < 4; q++) { E.tone(bass[bar], t + q * b, b * 0.8, 'triangle', 0.12); if (bar) E.kick(t + q * b, 0.25); E.hat(t + q * b + b / 2, 0.035); }
+      for (let e = 0; e < 8; e++) E.tone(mel[bar * 8 + e], t + e * b / 2, b * 0.45, 'square', 0.035); }
+    E.pad([60, 64, 67, 72], at + 16 * b, 3, 0.035); [84, 88, 91, 96].forEach((m, i) => E.bell(m, at + 16 * b + i * 0.12, 0.1));
+    E.noise(at + 2.6, 0.5, 0.06, 3000, 'highpass');
+  },
+  frame(t, dt) {
+    const { W, H, hy } = E, S = E.S;
+    E.sky(0, 'day');
+    E.sun(W * (E.portrait ? 0.82 : 0.86), H * 0.14, S * 62, 0);
+    for (let i = 0; i < 3; i++) E.cloud(((i * 0.37 + t * 0.012) % 1.2 - 0.1) * W, H * (0.1 + i * 0.07), S * (34 + i * 8), 0.9);
+    const cx = W / 2, cy = hy + H * 0.02, R = Math.min(W * (E.portrait ? 0.47 : 0.36), (hy - H * 0.06)), bw = R * 0.065;
+    ctx = E.ctx; ctx.lineCap = 'butt';
+    RB.forEach((c, i) => { const p = E.ease((t - 0.3 - i * 0.09) / 2.4); if (p <= 0) return;
+      ctx.strokeStyle = c; ctx.lineWidth = bw + 1; ctx.beginPath(); ctx.arc(cx, cy, R - i * bw, Math.PI, Math.PI + Math.PI * p); ctx.stroke(); });
+    const fp = E.easeBack((t - 2.4) / 0.6); if (t > 2.4) for (const s of [-1, 1]) { const x = cx + s * (R - bw * 3), y = hy - S * 6; E.cloud(x, y - S * 18 * fp, S * 46 * fp, 1); }
+    E.land(0, 'day');
+    if (t > 2.6 && dt > 0) { rain += dt * (t < 6.5 ? 55 : 10); while (rain >= 1) { rain--; E.confetti(Math.random() * W, -E.S * 20, 1, Math.PI / 2, 0.6, 120); } }
+    E.step(dt); E.draw();
+    for (const b of balloons()) {
+      const u = (t - b.d) / 3.6; if (u <= 0) continue;
+      const bob = Math.sin(t * 1.6 + b.ph) * S * 12, x = b.fx * W + Math.sin(t * 0.9 + b.ph) * S * 22;
+      const y = E.lerp(H + S * 260, H * b.fy * (E.portrait ? 1.1 : 1) + S * 120, E.ease(u)) + bob;
+      const br = S * 44, by = y - S * 150;
+      ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = Math.max(1, S * 2.5); ctx.beginPath(); ctx.moveTo(x, by + br * 1.2); ctx.quadraticCurveTo(x + Math.sin(t * 2 + b.ph) * S * 14, y - S * 90, x, y - S * 52); ctx.stroke();
+      ctx.fillStyle = b.col; E.ellipse(x, by, br, br * 1.18); ctx.beginPath(); ctx.moveTo(x - S * 7, by + br * 1.25); ctx.lineTo(x + S * 7, by + br * 1.25); ctx.lineTo(x, by + br * 1.1); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.45)'; E.ellipse(x - br * 0.35, by - br * 0.45, br * 0.22, br * 0.32, -0.5);
+      const wave = 0.75 + Math.sin(t * 6 + b.ph) * 0.25 * E.clamp(u * 2 - 0.6);
+      E.bopper(x, y, S * 30, b.bop, { arms: wave, shadow: false, lookY: 0.3, squash: Math.sin(t * 3 + b.ph) * 0.15 });
+    }
+  },
+});
+</script></body></html>

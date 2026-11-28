@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Pulse Rail Kids · Ending A</title><link rel="icon" href="data:,"><link rel="stylesheet" href="endings.css"></head>
+<body><canvas id="cv"></canvas>
+<script src="endings.js"></script>
+<script>
+/* Ending A · Flower Fireworks: the sky turns to sunset and soft fireworks open as flowers, hearts and stars; the Boppers cheer. */
+const PAL = [['#ff7ab8', '#ffd1e6'], ['#7ad7ff', '#e6f8ff'], ['#ffe066', '#fff6c7'], ['#b98cff', '#f1e6ff'], ['#7dffb0', '#e2ffee'], ['#ffa36b', '#ffe2cc']];
+const SHOTS = [[0.9, .3, 'flower'], [1.6, .7, 'ring'], [2.3, .5, 'heart'], [3.0, .2, 'flower'], [3.6, .8, 'star'], [4.3, .4, 'flower'], [4.9, .62, 'heart'],
+  [5.5, .28, 'ring'], [6.1, .72, 'flower'], [7.0, .22, 'flower'], [7.0, .78, 'flower'], [7.5, .5, 'big']];
+const PENTA = [72, 74, 76, 79, 81, 84, 86, 88];
+let rockets, fired, cheer;
+function shapePts(kind) {   // unit vectors for the burst outline
+  const P = [];
+  if (kind === 'heart') for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2, x = 16 * Math.pow(Math.sin(a), 3), y = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)); P.push([x / 17, y / 17]); }
+  else if (kind === 'star' || kind === 'big') { const V = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.42 : 1; V.push([Math.cos(a) * r, Math.sin(a) * r]); }
+    for (let i = 0; i < 10; i++) { const A = V[i], B = V[(i + 1) % 10], m = kind === 'big' ? 9 : 6; for (let j = 0; j < m; j++) P.push([E.lerp(A[0], B[0], j / m), E.lerp(A[1], B[1], j / m)]); } }
+  else { const n = 64; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, r = kind === 'flower' ? 0.42 + 0.58 * Math.pow(Math.abs(Math.cos(3 * a)), 0.7) : 1; P.push([Math.cos(a) * r, Math.sin(a) * r]); } }
+  return P;
+}
+function burst(x, y, kind, col, sc) {
+  const v = E.S * 380 * sc;
+  E.add({ x, y, size: E.S * 26 * sc, color: col[1], glow: 7, life: 0.7, fade: 0.9, a: 0.8 });
+  for (const [ux, uy] of shapePts(kind)) E.add({ x, y, vx: ux * v, vy: uy * v, drag: 2.3, g: E.S * 55, life: 2.1 + Math.random() * 0.6, size: E.S * 4.2 * Math.sqrt(sc), color: col[0], glow: 6, fade: 0.55 });
+  if (kind === 'flower' || kind === 'ring') for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2; E.add({ x, y, vx: Math.cos(a) * v * 0.38, vy: Math.sin(a) * v * 0.38, drag: 2.3, g: E.S * 40, life: 1.8, size: E.S * 3.4, color: col[1], glow: 5, fade: 0.6 }); }
+  for (let i = 0; i < 14 * sc; i++) { const a = Math.random() * 6.28, r = Math.random() * v * 0.5; E.add({ x, y, vx: Math.cos(a) * r, vy: Math.sin(a) * r, drag: 2, g: E.S * 70, life: 2.6 + Math.random(), size: E.S * 3, color: '#fffbe0', shape: 'star', rot: Math.random() * 6, vr: 2, fade: 0.7 }); }
+}
+E.setup({
+  id: 'a', title: 'Flower Fireworks', next: 'b.html', card: 9.3,
+  blurb: 'The sky turns to sunset and soft fireworks open into flowers, hearts and stars. The Boppers cheer from the road. Gentle: no flashes.',
+  start() { rockets = []; fired = 0; cheer = -9; },
+  music(at) {
+    [[48, 55, 64], [43, 55, 62], [45, 57, 64], [41, 53, 60], [48, 55, 64]].forEach((c, i) => E.pad(c, at + i * 2, 2.3, 0.035));
+    SHOTS.forEach(([t, , kind], i) => {
+      E.noise(at + t, 0.85, 0.035, 700, 'bandpass', 2600);                                  // soft whoosh up
+      const b = at + t + 0.85; E.kick(b, kind === 'big' ? 0.35 : 0.18);
+      if (kind === 'big') [72, 76, 79, 84, 88, 91].forEach((m, j) => E.bell(m, b + j * 0.11, 0.12, 2.2));
+      else { E.bell(PENTA[(i * 3) % 8], b, 0.12); E.bell(PENTA[(i * 3 + 2) % 8], b + 0.09, 0.08); }
+    });
+  },
+  frame(t, dt) {
+    const { W, H, hy } = E, k = E.ease(t / 2.2);
+    E.sky(k, 'sunset');
+    E.sun(W * 0.8, E.lerp(hy - H * 0.32, hy - H * 0.04, E.ease(t / 3.5)), E.S * 70, k);
+    while (fired < SHOTS.length && SHOTS[fired][0] <= t) { const [st, fx, kind] = SHOTS[fired];
+      rockets.push({ st, x: W * fx, y0: hy, y1: H * (kind === 'big' ? 0.24 : 0.13 + ((fired * 37) % 20) / 100) * (E.portrait ? 1.25 : 1), kind, col: kind === 'big' ? ['#ffe14d', '#fff6c7'] : PAL[fired % PAL.length] }); fired++; }
+    for (let i = rockets.length - 1; i >= 0; i--) {
+      const r = rockets[i], u = (t - r.st) / 0.85, y = E.lerp(r.y0, r.y1, E.ease(u)), x = r.x + Math.sin(u * 5) * E.S * 6;
+      if (u >= 1) { burst(r.x, r.y1, r.kind, r.col, r.kind === 'big' ? 1.9 : 1); rockets.splice(i, 1); cheer = t; continue; }
+      if (dt > 0 && Math.random() < dt * 40) E.add({ x, y, vx: (Math.random() - 0.5) * E.S * 20, vy: E.S * 40, life: 0.6, size: E.S * 3, color: '#fff1c2', glow: 4, fade: 1 });
+      E.glow(x, y, E.S * 30, '#fff1c2', 0.9);
+    }
+    E.step(dt); E.draw();
+    E.land(k, 'sunset');
+    const n = E.portrait ? 3 : 5;
+    for (let i = 0; i < n; i++) {
+      const x = W / 2 + (i - (n - 1) / 2) * Math.min(W * 0.17, E.S * 190), up = E.clamp(1 - (t - cheer - i * 0.05) / 0.9);
+      E.bopper(x, H * 0.98 - Math.sin(E.clamp((t - cheer - i * 0.05) / 0.5) * Math.PI) * E.S * 30, E.S * 58, E.BOP[i], { arms: up, lookY: -1, lookX: (i - (n - 1) / 2) * -0.3, squash: 0 });
+    }
+  },
+});
+</script></body></html>

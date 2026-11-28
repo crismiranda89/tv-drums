@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Pulse Rail Kids · Ending D</title><link rel="icon" href="data:,"><link rel="stylesheet" href="endings.css"></head>
+<body><canvas id="cv"></canvas>
+<script src="endings.js"></script>
+<script>
+/* Ending D · Wish Upon a Star: day turns to a calm night, the moon rises, stars twinkle on, fireflies float up,
+   and a shooting star draws one big star in the sky. Quiet music box, good for the last song of the day. */
+const PTS = 4.3, DRAW = 6.6, FILL = 8.4;
+const ORDER = [0, 2, 4, 1, 3, 0];
+let stars, flies, pathDone;
+function starPts() { const { W, H } = E, cx = W / 2, cy = H * (E.portrait ? 0.34 : 0.3), R = Math.min(W * (E.portrait ? 0.34 : 0.17), H * 0.2);
+  return [0, 1, 2, 3, 4].map(i => { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; return [cx + Math.cos(a) * R, cy + Math.sin(a) * R]; }); }
+function moon(x, y, r, a) { const ctx = E.ctx;
+  E.glow(x, y, r * 5, '#fff7c9', 0.55 * a); ctx.globalAlpha = a;
+  ctx.fillStyle = '#fff4c4'; E.circ(x, y, r); ctx.fillStyle = 'rgba(220,200,140,.45)'; E.circ(x + r * 0.35, y - r * 0.4, r * 0.16); E.circ(x - r * 0.45, y + r * 0.35, r * 0.11); E.circ(x + r * 0.5, y + r * 0.3, r * 0.08);
+  ctx.strokeStyle = 'rgba(120,90,50,.8)'; ctx.lineWidth = r * 0.06; ctx.lineCap = 'round';
+  for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(x + s * r * 0.3, y - r * 0.05, r * 0.12, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke(); }
+  ctx.beginPath(); ctx.arc(x, y + r * 0.18, r * 0.18, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,140,140,.35)'; E.circ(x - r * 0.55, y + r * 0.2, r * 0.12); E.circ(x + r * 0.55, y + r * 0.2, r * 0.12);
+  ctx.globalAlpha = 1; }
+E.setup({
+  id: 'd', title: 'Wish Upon a Star', next: 'a.html', card: 9.6,
+  blurb: 'Day turns into a calm night. The moon rises, stars twinkle on, fireflies float up, and a shooting star draws one big star in the sky. Quiet music box: good for the last song of the day.',
+  start() { const r = E.seeded(5); stars = []; for (let i = 0; i < 110; i++) stars.push({ fx: r(), fy: r() * 0.92, s: 0.6 + r() * 1.6, t: 0.8 + r() * 3.2, w: 0.8 + r() * 1.6, p: r() * 6 });
+    flies = []; for (let i = 0; i < 26; i++) flies.push({ fx: r(), fy: 0.66 + r() * 0.32, t: 2 + r() * 3, p: r() * 6, sp: 0.5 + r() }); pathDone = 0; },
+  music(at) {
+    const b = 60 / 80;   // 3/4 music box
+    const mel = [76, 79, 81, 79, 76, 74, 72, 74, 76, 79, 76, 72, 74, 76, 74, 72, 69, 72];
+    mel.forEach((m, i) => E.bell(m + 12, at + 0.4 + i * b * 0.5, 0.075, 1.4));
+    [[48, 55, 64], [45, 52, 60], [41, 48, 57], [43, 50, 59]].forEach((c, i) => E.pad(c, at + i * 2.2, 2.6, 0.03));
+    [84, 88, 91, 93, 96].forEach((m, i) => E.bell(m, at + PTS + i * 0.42, 0.1, 2));
+    E.noise(at + DRAW, 1.8, 0.04, 3000, 'bandpass', 8000);
+    E.pad([60, 67, 76, 79, 84], at + FILL, 3.5, 0.04); [72, 79, 84, 88].forEach((m, i) => E.bell(m, at + FILL + i * 0.16, 0.09, 2.5));
+  },
+  frame(t, dt) {
+    const { W, H, hy } = E, S = E.S, ctx = E.ctx, k = E.ease((t - 0.3) / 3);
+    E.sky(k, 'night');
+    if (k < 1) E.sun(W * 0.22, E.lerp(H * 0.2, hy + S * 60, E.ease(t / 2.6)), S * 60, k * 0.7, true);
+    for (const s of stars) { const a = E.clamp((t - s.t) / 1.2) * (0.65 + 0.35 * Math.sin(t * s.w + s.p)); if (a <= 0) continue;
+      const x = s.fx * W, y = s.fy * hy; ctx.globalAlpha = a; ctx.fillStyle = '#fffbe6'; E.circ(x, y, S * s.s * 1.6); if (s.s > 1.7) E.glow(x, y, S * 16 * s.s, '#fff6c7', a * 0.5); }
+    ctx.globalAlpha = 1;
+    moon(W * (E.portrait ? 0.8 : 0.83), E.lerp(hy + S * 80, hy - H * (E.portrait ? 0.5 : 0.36), E.ease((t - 1.0) / 3.4)), S * 55, E.clamp((t - 1) / 0.6));
+    const P = starPts();
+    // the shooting star draws the big star, point to point
+    const pd = E.clamp((t - DRAW) / 1.8) * 5, seg = Math.min(4, Math.floor(pd)), fr = pd - seg;
+    if (t > DRAW) { ctx.strokeStyle = 'rgba(255,240,170,.9)'; ctx.lineWidth = S * 5; ctx.lineJoin = ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]);
+      for (let i = 1; i <= seg; i++) ctx.lineTo(P[ORDER[i]][0], P[ORDER[i]][1]);
+      const A = P[ORDER[seg]], B = P[ORDER[Math.min(5, seg + 1)]], hx = E.lerp(A[0], B[0], pd >= 5 ? 1 : fr), hy2 = E.lerp(A[1], B[1], pd >= 5 ? 1 : fr); ctx.lineTo(hx, hy2); ctx.stroke();
+      if (pd < 5) { E.glow(hx, hy2, S * 90, '#fff6c7', 1); if (dt > 0) for (let i = 0; i < 3; i++) E.add({ x: hx, y: hy2, vx: (Math.random() - 0.5) * S * 80, vy: (Math.random() - 0.2) * S * 80, g: S * 60, life: 1.2, size: S * 3.5, color: '#fff3b0', shape: 'star', glow: 4, vr: 3, fade: 0.8 }); } }
+    if (t > FILL) { const a = E.ease((t - FILL) / 1.2); ctx.globalAlpha = 0.6 * a; ctx.fillStyle = '#ffcf3f'; ctx.beginPath(); ORDER.forEach((o, i) => i ? ctx.lineTo(P[o][0], P[o][1]) : ctx.moveTo(P[o][0], P[o][1])); ctx.fill('nonzero'); ctx.globalAlpha = 1;
+      const c = P.reduce((s, p) => [s[0] + p[0] / 5, s[1] + p[1] / 5], [0, 0]); E.glow(c[0], c[1], S * 520 * (0.95 + 0.05 * Math.sin(t * 2)), '#fff1a8', 0.5 * a); }
+    P.forEach((p, i) => { const a = E.clamp((t - PTS - i * 0.42) / 0.35); if (a <= 0) return; const pulse = 1 + 0.6 * Math.max(0, 1 - (t - PTS - i * 0.42) / 0.6);
+      E.glow(p[0], p[1], S * 70 * pulse, '#fff6c7', a); ctx.fillStyle = '#ffffff'; ctx.globalAlpha = a; E.starPath(p[0], p[1], S * 13 * pulse, S * 5.5 * pulse); ctx.fill(); ctx.globalAlpha = 1; });
+    E.step(dt); E.draw();
+    E.land(k, 'night');
+    for (const f of flies) { const a = E.clamp((t - f.t) / 1) * (0.5 + 0.5 * Math.sin(t * 1.8 + f.p)); if (a <= 0) continue;
+      const x = f.fx * W + Math.sin(t * 0.7 * f.sp + f.p) * S * 40, y = f.fy * H - (t - f.t) * S * 14 * f.sp + Math.cos(t * f.sp + f.p) * S * 15;
+      E.glow(x, y, S * 34, '#e8ff8a', a); ctx.globalAlpha = a; ctx.fillStyle = '#f6ffc8'; E.circ(x, y, S * 3); ctx.globalAlpha = 1; }
+    const n = 3;
+    for (let i = 0; i < n; i++) { const x = W / 2 + (i - 1) * Math.min(W * 0.2, S * 170), sleepy = t > FILL + 1.2 && i !== 1;
+      E.bopper(x, H * 0.97, S * 54, E.BOP[[3, 0, 1][i]], { dim: k * 0.45, lookY: -1, lookX: (1 - i) * 0.4, arms: t > FILL && t < FILL + 1.4 ? 0.9 : 0.1, sleepy, mouth: sleepy ? 0.4 : 1 }); }
+  },
+});
+</script></body></html>

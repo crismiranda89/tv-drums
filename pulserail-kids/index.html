@@ -165,6 +165,8 @@
   @keyframes bootB{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
   #boot small{font-size:15px;opacity:.85}#boot button{font:inherit;font-weight:800;font-size:18px;padding:10px 26px;border-radius:22px;border:0;background:#fff;color:#4b4fb0}
   .corner{position:absolute;top:14px;padding:9px 16px;border-radius:20px;border:2px solid rgba(255,255,255,.5);background:rgba(255,255,255,.14);color:#fff;font:inherit;font-weight:800;font-size:14px;letter-spacing:.06em;cursor:pointer}
+  .corner{font-size:max(14px,1.35vw);padding:.6em 1.1em;border-radius:1.4em;border-width:3px}   /* K24: grows with the screen (was 14px everywhere) */
+  .tvua .corner{font-size:30px;top:4vh}.tvua .corner.cl{left:3.5vw}.tvua .corner.cr{right:3.5vw}
   .corner.cl{left:14px}.corner.cr{right:14px}.corner:focus,.corner:hover{background:#ff4fa0;outline:none}
   .setNote{max-width:560px;margin:6px auto 4px;font-size:13px;line-height:1.4;opacity:.8;text-align:center}
   #settings .row{flex-wrap:wrap;justify-content:center}#setDoneBtn{margin-top:14px}#title{padding-top:58px}
@@ -281,7 +283,7 @@ if (TVUA) document.documentElement.classList.add('tvua');
 const R = new THREE.WebGLRenderer({ canvas, antialias: TIER.aa, powerPreference: /^(pc|ultra|max)$/.test(PROFILE) ? 'high-performance' : 'default' });
 R.setPixelRatio(Math.min(window.devicePixelRatio || 1, TIER.pr));
 R.outputColorSpace = THREE.SRGBColorSpace;
-const VERSION = 'K23' + (ULTRA_V ? ULTRA_V : ''), KIDGAME = true;
+const VERSION = 'K24' + (ULTRA_V ? ULTRA_V : ''), KIDGAME = true;
 // ---------- live quality knobs + Auto-tune ----------
 // Auto-tune (on by default, can be switched off) walks down a ladder, cheapest-looking loss first,
 // and climbs back when frames are fast again. Off = the chosen quality stays fixed.
@@ -1168,13 +1170,13 @@ const SEC = {
 const SONGS = [
   { id: 'kids-candy', name: 'Candy Lane', bpm: 96, diff: '★', key: 60, pal: 0, seed: 5, extra: 0.05, armor: 0.08,
     prog: [[0, 'M'], [7, 'M'], [9, 'm'], [5, 'M']], arp: [0, 2, 4, 2, 1, 2, 3, 2, 0, 2, 4, 5, 4, 2, 1, 2],
-    order: 'IIVVVVBDDDVVBDDDOO' },
+    order: 'IVVBDDDVBDDO' },
   { id: 'kids-bubble', name: 'Bubble Parade', bpm: 104, diff: '★★', key: 62, pal: 1, seed: 17, extra: 0.15, armor: 0.15,
     prog: [[0, 'M'], [5, 'M'], [7, 'M'], [5, 'M']], arp: [0, 4, 2, 4, 1, 4, 3, 4, 0, 4, 2, 4, 5, 4, 3, 1],
-    order: 'IIVVVVBDDDDVVBDDDDOO' },
+    order: 'IVVBDDDVBDDDO' },
   { id: 'kids-rainbow', name: 'Rainbow Rocket', bpm: 112, diff: '★★★', key: 65, pal: 2, seed: 29, extra: 0.3, armor: 0.22,
     prog: [[0, 'M'], [9, 'm'], [5, 'M'], [7, 'M']], arp: [0, 1, 2, 3, 4, 3, 2, 1, 0, 2, 4, 5, 4, 2, 1, 2],
-    order: 'IVVVVBDDDDVVVBDDDDDOO' },
+    order: 'IVVBDDDVVBDDDO' },
 ];
 function chordAt(sg, bar) { const ch = sg.prog[bar % sg.prog.length]; const root = sg.key + ch[0], third = ch[1] === 'm' ? 3 : 4; return { root, tones: [0, third, 7, 12, 12 + third, 19].map(x => root + x) }; }
 
