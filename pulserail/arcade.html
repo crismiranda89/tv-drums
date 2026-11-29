@@ -752,12 +752,12 @@ function fit() {
 }
 addEventListener('resize', fit); fit();
 
-// ================= Pulse Rail ARCADE (A2) =================
+// ================= Pulse Rail ARCADE (A3) =================
 // A light-gun style rail shooter on the Pulse Rail engine (city, levels, Auto, bloom come from pulserail-v15).
 // Mechanics taken (as ideas, not copies) from the most successful 90s pistol arcades: threat rings that warn before a
 // robot fires, take-cover-to-reload, 6-shot clip, core (precision) shots, don't-shoot citizens, a timer that kills
 // buy back, a two-way route choice, a boss with weak points, continue countdown, letter grade.
-const ARC_VERSION = 'A2';
+const ARC_VERSION = 'A3';
 let state = 'title', BENCH = false, muzzleT = 0;
 function recEvent() {}
 const TIER_NAME2 = { tv: 'Lite', phone: 'Low', pc: 'Medium', ultra: 'High', max: 'Ultra' };
@@ -898,15 +898,17 @@ function doorway(sx, z) {   // a storefront entry set into the building wall (fa
   const shutter = new THREE.Mesh(shadeGeo(bake(sh), PAL), litMat); shutter.position.set(s * 8.3, H, z); g.add(shutter);
   scene.add(tag(g, C.city)); pending.push(g); return shutter;
 }
+function hTan() { return Math.tan(cam.fov * Math.PI / 360) * cam.aspect * 0.8; }   // tan of 80% of the horizontal half view
+function fitDist(x, d) { return Math.max(d, (Math.abs(x) + 0.9) / hTan()); }        // far enough down the street to be on screen
 function prepStop(wave, stopZ) {
   for (const sp of wave) { if (sp.f === 'cover') crate(sp.x * 0.85, stopZ - sp.dz * 0.72 + 0.9, 1.9);
-    if (sp.f === 'door') { sp._dz = sp.dz + (innerHeight > innerWidth ? 5 : 0); sp._shutter = doorway(sp.x, stopZ - sp._dz); } }   // portrait: doors further down the street so they stay on screen
+    if (sp.f === 'door') { sp._dz = fitDist(sp.x, sp.dz); sp._shutter = doorway(sp.x, stopZ - sp._dz); } }   // portrait: doors further down the street so they stay on screen
 }
 function swapProps() { props.forEach(p => scene.remove(p)); props = pending; pending = []; }
 function dropProps() { props.concat(pending).forEach(p => scene.remove(p)); props = []; pending = []; }
 function makeTarget(s, stopZ) {
   const K = KIND[s.k], g = new THREE.Group(), e = { s, k: s.k, hp: K ? K.hp : 6, g, age: -s.t, ring: -1, cyc: K ? K.cyc : 0, p: 0, state: 'wait', r: K ? K.r * 1.2 : 1,
-    baseX: s.x * (s.f === 'win' || s.f === 'door' ? 1 : 0.85), baseY: s.y || 0, z: stopZ - (s.f === 'door' ? s._dz || s.dz : s.k === 'B' ? s.dz : s.dz * 0.72), shutter: s._shutter || null, center: new THREE.Vector3(), corePos: new THREE.Vector3(), flash: 0, ringEl: null };
+    baseX: s.x * (s.f === 'win' || s.f === 'door' ? 1 : 0.85), baseY: s.y || 0, z: stopZ - (s.f === 'door' ? s._dz || s.dz : s.k === 'B' ? s.dz : fitDist(s.x * (s.f === 'win' ? 1 : 0.85), s.dz * 0.72)), shutter: s._shutter || null, center: new THREE.Vector3(), corePos: new THREE.Vector3(), flash: 0, ringEl: null };
   if (s.k === 'g' || s.k === 'a') {
     e.body = new THREE.Mesh(s.k === 'a' ? GEO.armor : GEO.body, enemyMat); const v = new THREE.Mesh(GEO.visor, visorMat);
     e.core = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8), coreMat); e.core.position.set(0, 1.32, 0.3);
@@ -1141,6 +1143,9 @@ function frame(now) {
         if (G.fork === 'pending') makeFork(); else if (G.next === 'boss') { G.next = null; enterArea('boss'); } else { G.arriving = false; swapProps(); startStop(); } } }
     else if (!G.fork || G.fork === 'done') {
       G.waveT += dt;
+      if (G.area !== 'boss' && targets.length && !waveDone() && G.waveT > 24) {   // A3: a wave never traps you
+        for (const e of targets) if (e.state !== 'dead' && e.k !== 'c') { e.state = 'dead'; if (e.ringEl) e.ringEl.style.display = 'none'; if (e.g) { burst(e.center, 0xffffff, 1.6, 0.3); scene.remove(e.g); } }
+        bigMsg('THEY RETREAT', 'keep moving', 1.2); }
       if (G.area !== 'boss' && targets.length && waveDone() && G.waveT > 1) {
         if (G.waveCiv && !G.waveCivHit) { G.rescues += G.waveCiv; if (G.lives < G.maxLives) { G.lives++; bigMsg('CITIZENS SAFE', '+1 LIFE', 1.4); } else { G.score += 1000; bigMsg('CITIZENS SAFE', '+1,000', 1.4); } updHud(); }
         clearStop(); nextStop(); }
