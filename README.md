@@ -17,3 +17,5 @@ Play: https://crismiranda89.github.io/tv-drums/pulserail/ opens a "Who's playing
 **Pulse Rail Kids** — the same game re-dressed for small children (sunny forest road, rainbow arches, round Boppers that throw soap bubbles, confetti pops, happy songs, no way to lose; toys: magic wand with a star tip and rainbow spells, water cannon, laser). Play: https://crismiranda89.github.io/tv-drums/pulserail-kids/
 
 **Benchmark (hands-free performance test):** add `?bench=1` to either game's link (or press Benchmark in the menu). The game plays itself for about 1.5 minutes (steady play, the Measure, three quality levels, every weapon), then shows the two QR codes to scan with a phone (it also tries to send the log straight to Jarvis in the background and says on screen whether that worked).
+
+Pulse Rail Arcade (new, A1): https://crismiranda89.github.io/tv-drums/pulserail/arcade.html — a 90s-style light-gun mode on the same engine: threat rings on each robot (shoot before red), hold ↓ / COVER to hide and reload, core shots, don't-shoot citizens, a route fork (Skyway / Underpass) and a boss. Versions: `pulserail/arcade-a1.html`.
