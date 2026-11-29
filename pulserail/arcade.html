@@ -181,7 +181,6 @@
   <div id="scoreBox"><div id="score">0</div><div id="combo"><b id="comboN">0</b> combo · <span id="mult">x1</span></div></div>
   <div id="tbox"><div id="timer">45</div><div id="area">DOWNTOWN</div></div>
   <button id="pauseBtn" aria-label="Pause">II</button>
-  <div id="coverPad">⛨ COVER</div>
   <div id="ammo"></div>
 </div>
 <div id="big" class="hidden"><div id="bigA"></div><div id="bigB"></div></div>
@@ -193,13 +192,13 @@
   <div class="tag">Neon patrol · 3 areas · 1 boss</div>
   <button class="btn main" id="startBtn">START</button>
   <div id="best"></div>
-  <div class="how"><b>Point &amp; OK</b> to shoot · a ring closes on each robot: <b>shoot before it turns red</b> · <b>hold ↓</b> (or COVER) to hide and reload · hit the glowing <b>core</b> for big points · <b>don't shoot</b> the green citizens</div>
+  <div class="how"><b>Point &amp; OK</b> to shoot · a ring closes on each robot: <b>shoot before it turns red</b> · <b>↓</b> or tap the clip to reload (it also reloads by itself) · hit the glowing <b>core</b> for big points · <b>don't shoot</b> the green citizens</div>
 </div>
 <div id="pause" class="ov hidden"><h2>PAUSED ⏸</h2><button class="btn main" id="resumeBtn">Resume</button><button class="btn" id="setBtn2">⚙ Settings</button><button class="btn" id="quitBtn">Quit</button><button class="btn" id="homeBtn2">⌂ Toybox</button></div>
 <div id="cont" class="ov hidden"><h2>CONTINUE?</h2><div id="contN">9</div><div class="tag">score is halved</div><div class="row"><button class="btn main" id="contYes">Continue</button><button class="btn" id="contNo">Give up</button></div></div>
 <div id="results" class="ov hidden"><h2 id="resTitle">MISSION COMPLETE</h2><div id="resGrade">A</div><div id="resStats"></div><div class="row"><button class="btn main" id="againBtn">Play again</button><button class="btn" id="menuBtn">Menu</button></div></div>
 <div id="settings" class="ov hidden"><h2>SETTINGS</h2><div class="gfxRow">Graphics <div class="seg" id="gfxSeg"></div></div>
-  <div class="how">Auto picks the best level this device can run. Controls: <b>OK</b> shoot · <b>↓</b> cover · <b>↑</b> reload · <b>← →</b> nudge aim · <b>Back</b> pause. Phone: tap to shoot, hold COVER, tap the clip to reload.</div>
+  <div class="how">Auto picks the best level this device can run. Controls: <b>OK</b> shoot · <b>↓ / ↑</b> reload · <b>← →</b> nudge aim · <b>Back</b> pause. Phone: tap to shoot, tap the clip to reload.</div>
   <button class="btn main" id="setDone">Done</button><div id="vers" style="margin-top:14px;font-size:12px;letter-spacing:.2em;color:var(--dim)"></div></div>
 <script src="../three-0.160.0.min.js"></script>
 <script>
@@ -753,12 +752,12 @@ function fit() {
 }
 addEventListener('resize', fit); fit();
 
-// ================= Pulse Rail ARCADE (A1) =================
+// ================= Pulse Rail ARCADE (A2) =================
 // A light-gun style rail shooter on the Pulse Rail engine (city, levels, Auto, bloom come from pulserail-v15).
 // Mechanics taken (as ideas, not copies) from the most successful 90s pistol arcades: threat rings that warn before a
 // robot fires, take-cover-to-reload, 6-shot clip, core (precision) shots, don't-shoot citizens, a timer that kills
 // buy back, a two-way route choice, a boss with weak points, continue countdown, letter grade.
-const ARC_VERSION = 'A1';
+const ARC_VERSION = 'A2';
 let state = 'title', BENCH = false, muzzleT = 0;
 function recEvent() {}
 const TIER_NAME2 = { tv: 'Lite', phone: 'Low', pc: 'Medium', ultra: 'High', max: 'Ultra' };
@@ -803,6 +802,7 @@ const SFX = {
   armor() { tone('square', 2400, 1800, 0.05, 0.08); },
   hurt() { tone('triangle', 330, 110, 0.3, 0.3); noiz(0.15, 0.12, 400); },
   enemyShot() { tone('triangle', 900, 300, 0.12, 0.12); },
+  shutter() { noiz(0.35, 0.08, 900); tone('triangle', 180, 320, 0.3, 0.06); },
   blocked() { tone('square', 3000, 2000, 0.06, 0.12); noiz(0.08, 0.2, 5000); },
   civ() { tone('square', 300, 0, 0.18, 0.25); tone('square', 240, 0, 0.25, 0.25, 0.18); },
   warn() { tone('sine', 1400, 0, 0.05, 0.06); },
@@ -836,10 +836,12 @@ const AREAS = {
   ] },
   boss: { name: 'THE OVERSEER', pal: 0, music: 'boss', stops: [[{ k: 'B', x: 0, y: 5, dz: 22, f: 'drop', t: 0.5 }]] },
 };
+// A2: robots at the sides step out of doorways (roll-up shutters) instead of popping up from crates
+for (const A of Object.values(AREAS)) for (const w of A.stops) for (const sp of w) if (sp.f === 'cover' && Math.abs(sp.x) >= 2.4) { sp.f = 'door'; sp.x = Math.sign(sp.x) * 7.1; sp.dz = Math.max(14, sp.dz + 2); }
 const KIND = {
-  g: { hp: 1, cyc: 2.7, r: 0.55, pts: 100 },
-  a: { hp: 3, cyc: 3.1, r: 0.62, pts: 200 },
-  d: { hp: 1, cyc: 2.1, r: 0.5, pts: 150 },
+  g: { hp: 1, cyc: 3.0, r: 0.55, pts: 100 },
+  a: { hp: 3, cyc: 3.4, r: 0.62, pts: 200 },
+  d: { hp: 1, cyc: 2.4, r: 0.5, pts: 150 },
   c: { hp: 1, cyc: 0, r: 0.5, pts: 0 },
 };
 
@@ -848,7 +850,7 @@ const G = { area: 'a1', route: [], stopI: 0, z: 0, tz: 0, moving: false, lives: 
   shots: 0, hits: 0, cores: 0, quick: 0, civHit: 0, rescues: 0, continues: 0, cover: false, coverT: 0, emptyT: 0, waveT: 0, waveCiv: 0, waveCivHit: 0,
   fork: null, boss: null, msgT: 0, contT: 0, areaStart: 0 };
 const targets = [];   // live things you can shoot (enemies, citizens, signs, boss cores)
-const props = [];     // cover crates at stops
+let props = [], pending = [];     // crates + doorways: the next stop's are built while you travel there
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _p2 = new THREE.Vector3();
 const coreMat = new THREE.MeshBasicMaterial({ color: 0xffffff }), coreHot = new THREE.MeshBasicMaterial({ color: 0xffffff });
 const civMat = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -881,17 +883,35 @@ function crate(x, z, w) {
   const a = Acc(), n = Acc(), c = PAL.bldg[2];
   put(a, BOXN, mtx(x, 0.55, z, w, 1.1, 0.7), c, 1.6); put(a, BOXN, mtx(x, 1.14, z, w + 0.1, 0.08, 0.8), c, 2.2);
   put(n, BOXN, mtx(x, 0.75, z + 0.36, w * 0.9, 0.07, 0.02), PAL.neonB); put(n, BOXN, mtx(x, 0.35, z + 0.36, w * 0.9, 0.04, 0.02), PAL.neonA);
-  const g = new THREE.Group(); g.add(new THREE.Mesh(shadeGeo(bake(a), PAL), litMat), new THREE.Mesh(bake(n), neonMat)); scene.add(tag(g, C.city)); props.push(g);
+  const g = new THREE.Group(); g.add(new THREE.Mesh(shadeGeo(bake(a), PAL), litMat), new THREE.Mesh(bake(n), neonMat)); scene.add(tag(g, C.city)); pending.push(g);
 }
+function doorway(sx, z) {   // a storefront entry set into the building wall (facade at |x| 8.5): frame, dark inside, neon trim, awning, roll-up shutter
+  const s = Math.sign(sx), a = Acc(), n = Acc(), c = PAL.bldg[2], W = 2.8, H = 3.5, glow = PAL.win ? PAL.win[Math.abs(Math.round(z)) % PAL.win.length] : PAL.neonA;
+  for (const q of [-1, 1]) put(a, BOXN, mtx(s * 8.2, H / 2 + 0.2, z + q * (W / 2 + 0.2), 0.62, H + 0.4, 0.4), c, 2.0);
+  put(a, BOXN, mtx(s * 8.2, H + 0.38, z, 0.62, 0.36, W + 0.8), c, 2.3);
+  put(n, PLANEN, mtx(s * 8.47, H / 2, z, W, H, 1, 0, -s * Math.PI / 2, 0), glow, 0.55);   // lit inside: robots show as silhouettes
+  put(a, BOXN, mtx(s * 7.5, H + 0.95, z, 1.5, 0.08, W + 1.2, 0, 0, s * 0.35), c, 1.4);
+  put(n, BOXN, mtx(s * 7.86, H + 0.22, z, 0.06, 0.14, W + 0.5), PAL.neonA); put(n, BOXN, mtx(s * 7.5, H + 1.35, z, 0.08, 0.5, W * 0.8), PAL.neonA, 0.9);   // sign bar
+  for (const q of [-1, 1]) put(n, BOXN, mtx(s * 7.86, H / 2 + 0.1, z + q * (W / 2 + 0.05), 0.06, H, 0.14), PAL.neonB);
+    const g = new THREE.Group(); g.add(new THREE.Mesh(shadeGeo(bake(a), PAL), litMat), new THREE.Mesh(bake(n), neonMat));
+  const sh = Acc(); for (let y = 0; y < H; y += 0.25) put(sh, BOXN, mtx(0, -y - 0.125, 0, 0.08, 0.23, W), c, Math.round(y / 0.25) % 2 ? 1.2 : 1.7);
+  const shutter = new THREE.Mesh(shadeGeo(bake(sh), PAL), litMat); shutter.position.set(s * 8.3, H, z); g.add(shutter);
+  scene.add(tag(g, C.city)); pending.push(g); return shutter;
+}
+function prepStop(wave, stopZ) {
+  for (const sp of wave) { if (sp.f === 'cover') crate(sp.x * 0.85, stopZ - sp.dz * 0.72 + 0.9, 1.9);
+    if (sp.f === 'door') { sp._dz = sp.dz + (innerHeight > innerWidth ? 5 : 0); sp._shutter = doorway(sp.x, stopZ - sp._dz); } }   // portrait: doors further down the street so they stay on screen
+}
+function swapProps() { props.forEach(p => scene.remove(p)); props = pending; pending = []; }
+function dropProps() { props.concat(pending).forEach(p => scene.remove(p)); props = []; pending = []; }
 function makeTarget(s, stopZ) {
   const K = KIND[s.k], g = new THREE.Group(), e = { s, k: s.k, hp: K ? K.hp : 6, g, age: -s.t, ring: -1, cyc: K ? K.cyc : 0, p: 0, state: 'wait', r: K ? K.r * 1.2 : 1,
-    baseX: s.x * (s.f === 'win' ? 1 : 0.85), baseY: s.y || 0, z: stopZ - (s.k === 'B' ? s.dz : s.dz * 0.72), center: new THREE.Vector3(), corePos: new THREE.Vector3(), flash: 0, ringEl: null };
+    baseX: s.x * (s.f === 'win' || s.f === 'door' ? 1 : 0.85), baseY: s.y || 0, z: stopZ - (s.f === 'door' ? s._dz || s.dz : s.k === 'B' ? s.dz : s.dz * 0.72), shutter: s._shutter || null, center: new THREE.Vector3(), corePos: new THREE.Vector3(), flash: 0, ringEl: null };
   if (s.k === 'g' || s.k === 'a') {
     e.body = new THREE.Mesh(s.k === 'a' ? GEO.armor : GEO.body, enemyMat); const v = new THREE.Mesh(GEO.visor, visorMat);
     e.core = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8), coreMat); e.core.position.set(0, 1.32, 0.3);
     g.add(e.body, v, e.core); g.scale.setScalar(1.5); e.cy = 1.3 * 1.5; e.coreY = 1.32 * 1.5; e.coreZ = 0.3 * 1.5;
     e.halo = sprite(PAL.neonB, 3); e.halo.position.set(0, 1.3, -0.3); g.add(e.halo);
-    if (s.f === 'cover') crate(s.x, e.z + 0.9, 1.9);
   } else if (s.k === 'd') {
     e.body = new THREE.Mesh(GEO.drone, enemyMat); const v = new THREE.Mesh(GEO.droneV, visorMat);
     e.core = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8), coreMat); e.core.position.set(0, -0.05, 0.36);
@@ -929,7 +949,7 @@ function startStop() {
 }
 function nextStop() {
   const A = AREAS[G.area];
-  if (G.stopI + 1 < A.stops.length) { G.stopI++; G.tz = G.z - 26; G.moving = true; return; }
+  if (G.stopI + 1 < A.stops.length) { G.stopI++; G.tz = G.z - 26; G.moving = true; prepStop(A.stops[G.stopI], G.tz); return; }
   // area done
   SFX.clear(); const tb = Math.round(G.timer) * 50; G.score += tb;
   bigMsg(A.name + ' CLEAR', 'TIME BONUS +' + tb, 2.6);
@@ -950,12 +970,12 @@ function enterArea(id) {
   if (PAL !== PALS[A.pal]) { $('getReady').classList.remove('hidden');
     requestAnimationFrame(() => requestAnimationFrame(() => { buildWorld(A.pal); buildEnemyGeos(PAL); applyPalMats(); placeSegments(G.z); $('getReady').classList.add('hidden'); last = performance.now(); arrive(); })); }
   else arrive();
-  function arrive() { playMusic(A.music); bigMsg(A.name, id === 'boss' ? 'shoot the glowing cores' : 'AREA ' + (id === 'a1' ? 1 : 2), 2.2); G.tz = G.z - 20; G.moving = true; G.arriving = true; }
+  function arrive() { playMusic(A.music); bigMsg(A.name, id === 'boss' ? 'shoot the glowing cores' : 'AREA ' + (id === 'a1' ? 1 : 2), 2.2); G.tz = G.z - 20; G.moving = true; G.arriving = true; if (id !== 'boss') prepStop(A.stops[0], G.tz); }
 }
 
 // ---------- start / end ----------
 function newGame() {
-  initAudio(); clearStop(); props.forEach(p => scene.remove(p)); props.length = 0; G.boss = null; G.fork = null; G.next = null;
+  initAudio(); clearStop(); dropProps(); G.boss = null; G.fork = null; G.next = null;
   Object.assign(G, { lives: 5, ammo: 6, score: 0, combo: 0, mult: 1, shots: 0, hits: 0, cores: 0, quick: 0, civHit: 0, rescues: 0, continues: 0, cover: false, z: 0, tz: 0 });
   if (PAL !== PALS[0]) { buildWorld(0); buildEnemyGeos(PAL); applyPalMats(); }
   placeSegments(0); state = 'play'; showOnly(null); $('hud').classList.remove('hidden'); updHud();
@@ -983,7 +1003,7 @@ function pxRadius(r, pos) { const d = Math.max(0.5, pos.distanceTo(cam.position)
 function tol() { return inMode === 'touch' ? 26 : TVUA ? 16 : 8; }
 function shoot() {
   if (state !== 'play' || G.cover) return;
-  if (G.ammo <= 0) { SFX.empty(); bigMsg('RELOAD!', 'take cover (↓) or tap the clip', 0.9); return; }
+  if (G.ammo <= 0) { SFX.empty(); bigMsg('RELOAD!', 'press ↓ or tap the clip', 0.9); return; }
   G.ammo--; G.shots++; SFX.shot(); gunState.recoil = 1; muzzleT = 0.06; muzzleStar.material.rotation = Math.random() * Math.PI;
   let best = null, bd = 1e9, isCore = false;
   for (const e of targets) {
@@ -1025,9 +1045,7 @@ function pickRoute(e) {
 }
 function tracerTo(end) { let t = tracers[0]; for (const x of tracers) if (x.life < t.life) t = x; muzzle.getWorldPosition(t.a); t.b.copy(end); t.col.set(PAL.neonB); t.life = TRL; }
 function reload() { if (G.ammo === 6) return; G.ammo = 6; SFX.reload(); updHud(); }
-function setCover(on) {
-  if (state !== 'play') on = false; if (G.cover === on) return; G.cover = on; G.coverT = 0; document.body.classList.toggle('covered', on); updHud();
-}
+function setCover() {}   // A2: cover removed (hard with a TV remote); kept so old callers/tests do nothing
 
 // ---------- HUD / messages ----------
 const pops = []; for (let i = 0; i < 8; i++) { const d = document.createElement('div'); d.className = 'pop'; d.style.opacity = 0; document.body.appendChild(d); pops.push({ el: d, life: 0 }); }
@@ -1052,10 +1070,12 @@ function updTargets(dt) {
     if (e.k === 'sign') continue;
     if (e.k === 'core') { updCore(e, dt); continue; }
     e.age += dt; if (e.age < 0) continue;
-    if (e.state === 'wait') { e.state = 'live'; e.g.visible = true; if (e.k !== 'c') { e.ring = 0.4 + Math.random() * 0.3; } }
+    if (e.state === 'wait') { e.state = 'live'; e.g.visible = true; if (e.k !== 'c') { e.ring = 0.4 + Math.random() * 0.3 + (e.s.f === 'door' ? 0.7 : 0); } if (e.s.f === 'door') SFX.shutter(); }
     const s = e.s, t = Math.min(1, e.age / 0.45), ein = 1 - Math.pow(1 - t, 3);
     let x = e.baseX, y = e.baseY;
     if (s.f === 'cover') y = -1.9 * (1 - ein); else if (s.f === 'drop') y = e.baseY + 7 * (1 - ein); else if (s.f === 'left') x = e.baseX - 9 * (1 - ein); else if (s.f === 'right') x = e.baseX + 9 * (1 - ein);
+    else if (s.f === 'door') { const k = Math.min(1, Math.max(0, (e.age - 0.35) / 0.55)), ek = 1 - Math.pow(1 - k, 3), x0 = Math.sign(e.baseX) * 9.6; x = x0 + (e.baseX - x0) * ek;
+      if (e.shutter) e.shutter.scale.y = Math.max(0.04, 1 - e.age / 0.4); }
     else if (s.f === 'win') { x = e.baseX; y = e.baseY; e.g.scale.setScalar(1.5 * ein); }
     if (e.k === 'd') { y += Math.sin(e.age * 2.2 + e.baseX) * 0.25; x += Math.sin(e.age * 0.9) * 0.6; }
     if (e.k === 'c') { x = e.baseX + e.dir * e.age * 1.3; y = Math.abs(Math.sin(e.age * 8)) * 0.06; if (Math.abs(x) > 7.5) { e.state = 'dead'; e.g.visible = false; } }
@@ -1102,7 +1122,6 @@ function updBoss(dt) {
 function enemyFire(pos) {
   SFX.enemyShot(); burst(pos, 0xff2e4d, 1.8, 0.2);
   let t = tracers[0]; for (const x of tracers) if (x.life < t.life) t = x; t.a.copy(pos); t.b.set(cam.position.x + (Math.random() - 0.5) * 0.6, cam.position.y - 0.4, cam.position.z - 0.5); t.col.set(0xff2e4d); t.life = TRL * 1.6;
-  if (G.cover) { SFX.blocked(); popAt(innerWidth / 2 - 30, innerHeight * 0.55, 'BLOCKED', '#3de8ff'); return; }
   hurt();
 }
 function waveDone() { return targets.every(e => e.state === 'dead' || e.k === 'c'); }
@@ -1119,7 +1138,7 @@ function frame(now) {
     // rail: move to the next stop, stop, fight
     if (G.moving) { const d = G.tz - G.z, sp = Math.min(9, 2 + Math.abs(d) * 0.9); G.z += Math.sign(d) * Math.min(Math.abs(d), sp * dt);
       if (Math.abs(G.tz - G.z) < 0.02) { G.z = G.tz; G.moving = false;
-        if (G.fork === 'pending') makeFork(); else if (G.next === 'boss') { G.next = null; enterArea('boss'); } else if (G.arriving) { G.arriving = false; props.forEach(p => scene.remove(p)); props.length = 0; startStop(); } else { props.forEach(p => scene.remove(p)); props.length = 0; startStop(); } } }
+        if (G.fork === 'pending') makeFork(); else if (G.next === 'boss') { G.next = null; enterArea('boss'); } else { G.arriving = false; swapProps(); startStop(); } } }
     else if (!G.fork || G.fork === 'done') {
       G.waveT += dt;
       if (G.area !== 'boss' && targets.length && waveDone() && G.waveT > 1) {
@@ -1130,8 +1149,8 @@ function frame(now) {
     if (!G.moving && !(G.fork && G.fork !== 'done' && G.fork !== 'pending' && false)) { G.timer -= dt; if (G.timer <= 0) { G.timer = 20; hurt('TIME!'); } }
     $('timer').textContent = Math.max(0, Math.ceil(G.timer)); $('timer').classList.toggle('low', G.timer < 10);
     // cover + reload
-    if (G.cover) { G.coverT += dt; if (G.coverT > 0.25 && G.ammo < 6) reload(); }
-    if (G.ammo === 0 && !G.cover) { G.emptyT += dt; if (G.emptyT > 1.4) { reload(); G.emptyT = 0; } } else G.emptyT = 0;
+    if (G.moving && G.ammo < 6) reload();   // free top-up between stops
+    if (G.ammo === 0) { G.emptyT += dt; if (G.emptyT > 0.8) { reload(); G.emptyT = 0; } } else G.emptyT = 0;
     updTargets(dt); updBoss(dt);
     if (keysHeld[37] || keysHeld[39] || keysHeld[38]) { const sp = 1.1 * dt * Math.min(innerWidth, innerHeight); setAimPx(aim.px + ((keysHeld[39] ? 1 : 0) - (keysHeld[37] ? 1 : 0)) * sp, aim.py, false); }
   } else if (state === 'cont') {
@@ -1168,7 +1187,7 @@ function navFocus(dir) { const ov = OVS.map(o => $(o)).find(o => !o.classList.co
   const bs = [...ov.querySelectorAll('button')].filter(b => b.offsetParent !== null); if (!bs.length) return false; let i = bs.indexOf(document.activeElement); i = i < 0 ? 0 : (i + dir + bs.length) % bs.length; bs[i].focus(); return true; }
 function pauseGame() { if (state !== 'play') return; state = 'paused'; setCover(false); if (ac) ac.suspend(); showOnly('pause'); }
 function resumeGame() { if (state !== 'paused') return; state = 'play'; if (ac) ac.resume(); showOnly(null); }
-function toTitle() { state = 'title'; playMusic(''); clearStop(); props.forEach(p => scene.remove(p)); props.length = 0; G.boss = null; G.fork = null; $('hud').classList.add('hidden'); setCover(false);
+function toTitle() { state = 'title'; playMusic(''); clearStop(); dropProps(); G.boss = null; G.fork = null; $('hud').classList.add('hidden'); setCover(false);
   if (ac && ac.state !== 'running') ac.resume(); showOnly('title'); $('best').textContent = 'BEST ' + (+(localStorage.getItem('pulserail.arcade.best') || 0)).toLocaleString('en'); }
 let setFrom = 'title';
 function openSettings() { setFrom = state === 'paused' ? 'pause' : 'title'; showOnly('settings'); }
@@ -1189,13 +1208,9 @@ function setAimPx(x, y) { aim.px = Math.max(0, Math.min(innerWidth, x)); aim.py 
 canvas.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; if (inMode !== 'mouse') inMode = 'mouse'; setAimPx(e.clientX, e.clientY); });
 canvas.addEventListener('pointerdown', e => {
   initAudio(); if (e.pointerType === 'touch') inMode = 'touch'; setAimPx(e.clientX, e.clientY);
-  if (e.button === 2) { setCover(true); return; } if (state === 'play') shoot();
+  if (e.button === 2) { reload(); return; } if (state === 'play') shoot();
 });
-canvas.addEventListener('pointerup', e => { if (e.button === 2) setCover(false); });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
-const coverPad = $('coverPad');
-coverPad.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); initAudio(); setCover(true); try { coverPad.setPointerCapture(e.pointerId); } catch (x) {} });
-['pointerup', 'pointercancel'].forEach(ev => coverPad.addEventListener(ev, e => { e.stopPropagation(); setCover(false); }));
 $('ammo').addEventListener('pointerdown', e => { e.stopPropagation(); if (state === 'play') reload(); });
 const KEYNAME = { 37: 'left', 38: 'up', 39: 'right', 40: 'down', 13: 'ok', 461: 'back', 10009: 'back', 27: 'back', 8: 'back' };
 addEventListener('keydown', e => {
@@ -1204,12 +1219,12 @@ addEventListener('keydown', e => {
   if (state === 'cont') { if (name === 'ok' || k === 32) { e.preventDefault(); doContinue(); } return; }
   if (state !== 'play') { if (k === 38 || k === 37) { if (navFocus(-1)) e.preventDefault(); } else if (k === 40 || k === 39) { if (navFocus(1)) e.preventDefault(); } return; }
   e.preventDefault();
-  if (k === 40 || k === 83) { setCover(true); return; }                 // ↓ / S: hold for cover (reloads)
+  if (k === 40 || k === 83) { if (state === 'play') reload(); return; }   // ↓ / S: reload
   if (k === 38 || k === 82) { reload(); return; }                       // ↑ / R: reload
   if ((k === 13 || k === 32) && !e.repeat) { shoot(); return; }
   if (k === 37 || k === 39) keysHeld[k] = true;
 });
-addEventListener('keyup', e => { keysHeld[e.keyCode] = false; if (e.keyCode === 40 || e.keyCode === 83) setCover(false); });
+addEventListener('keyup', e => { keysHeld[e.keyCode] = false; });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
 addEventListener('blur', () => setCover(false));
 window.__arc = { G, get state() { return state; }, newGame, shoot, setAimPx, setCover, targets, project, pickRoute, enterArea, makeFork };
