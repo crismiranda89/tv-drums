@@ -109,6 +109,10 @@
   #meter i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--b),var(--a));transform-origin:0 0;transform:scaleX(0)}
   #prog i{transform-origin:0 0;width:100%!important;transform:scaleX(0)}
   #flash{position:fixed;left:0;top:0;right:0;bottom:0;background:#fff;opacity:0;pointer-events:none;z-index:3;display:none}
+  #bossTxt{position:fixed;left:0;right:0;top:9%;text-align:center;pointer-events:none;z-index:6;color:#fff;transition:opacity .4s,transform .4s}
+  #bossTxt b{display:block;font-size:clamp(34px,7vmin,84px);font-weight:900;text-shadow:0 5px 0 #ff4fa0,0 9px 0 #7a4cff,0 0 24px rgba(255,255,255,.6)}
+  #bossTxt span{display:block;margin-top:.3em;font-size:clamp(16px,3vmin,34px);font-weight:900;text-shadow:0 2px 8px rgba(40,20,100,.8)}
+  #bossTxt.off{opacity:0;transform:translateY(-20px)}#bossTxt b:empty{display:none}
   #missed{position:fixed;top:40%;font-weight:900;font-style:italic;letter-spacing:.2em;color:#ff5a7a;opacity:0;pointer-events:none;z-index:5;font-size:16px}
   #audioMsg{position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:9;padding:16px 26px;border-radius:14px;background:rgba(0,0,0,.8);font-weight:800}
   .offRow{margin-top:14px;font-size:15px;color:var(--dim)}.offRow b{color:#fff}
@@ -177,7 +181,7 @@
 <div id="boot"><b>Pulse Rail Kids</b><i><span></span><span></span><span></span></i><small id="bootMsg">Loading…</small></div>
 <script>setTimeout(function () { var m = document.getElementById('bootMsg'); if (m && document.getElementById('boot')) m.innerHTML = 'Still loading… <br><br><button onclick="location.reload()">Try again</button>'; }, 20000);</script>
 <canvas id="c"></canvas>
-<div id="reticle"><u></u><i></i><b></b></div><div id="lock"><i></i><i></i><i></i><i></i></div><div id="flash"></div><div id="missed">BYE!</div><div id="audioMsg" class="hidden">Tap or press OK to resume audio</div>
+<div id="reticle"><u></u><i></i><b></b></div><div id="lock"><i></i><i></i><i></i><i></i></div><div id="flash"></div><div id="missed">BYE!</div><div id="bossTxt" class="off"><b></b><span></span></div><div id="audioMsg" class="hidden">Tap or press OK to resume audio</div>
 <div id="dmg"></div>
 <div id="hud" class="hidden">
   <div id="prog"><i></i></div>
@@ -284,7 +288,7 @@ if (TVUA) document.documentElement.classList.add('tvua');
 const R = new THREE.WebGLRenderer({ canvas, antialias: TIER.aa, powerPreference: /^(pc|ultra|max)$/.test(PROFILE) ? 'high-performance' : 'default' });
 R.setPixelRatio(Math.min(window.devicePixelRatio || 1, TIER.pr));
 R.outputColorSpace = THREE.SRGBColorSpace;
-const VERSION = 'K25' + (ULTRA_V ? ULTRA_V : ''), KIDGAME = true;
+const VERSION = 'K26' + (ULTRA_V ? ULTRA_V : ''), KIDGAME = true;
 // ---------- live quality knobs + Auto-tune ----------
 // Auto-tune (on by default, can be switched off) walks down a ladder, cheapest-looking loss first,
 // and climbs back when frames are fast again. Off = the chosen quality stays fixed.
@@ -1156,6 +1160,9 @@ const SFX = {
   hurt() { if (!ac) return; const t = ac.currentTime;   // a bubble splashes you: soft splash, no buzz
     const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(3000, t); f.frequency.exponentialRampToValueAtTime(400, t + 0.25); const g = gainTo(sfxBus, 0); env(g, t, 0.002, 0.45, 0.25); f.connect(g); noise(t, 0.3).connect(f);
     const o = osc('sine', 700, t, 0.25); o.frequency.exponentialRampToValueAtTime(300, t + 0.22); const og = gainTo(sfxBus, 0); env(og, t, 0.002, 0.2, 0.22); o.connect(og); },
+  whee() { if (!ac) return; const t = ac.currentTime, o = osc('sine', 420, t, 0.7); o.frequency.exponentialRampToValueAtTime(980, t + 0.35); o.frequency.exponentialRampToValueAtTime(620, t + 0.65); const g = gainTo(sfxBus, 0); env(g, t, 0.02, 0.18, 0.62); o.connect(g); },
+  giggle(v) { if (!ac) return; const t = ac.currentTime; [0, 0.09, 0.18].forEach((d, i) => { const o = osc('sine', 760 + i * 90, t + d, 0.08); o.frequency.exponentialRampToValueAtTime(980 + i * 90, t + d + 0.05); const g = gainTo(sfxBus, 0); env(g, t + d, 0.004, 0.12 * (v || 1), 0.07); o.connect(g); }); },
+  tada() { if (!ac) return; const t = ac.currentTime + 0.05, k = song ? song.key + 12 : 72; [0, 4, 7, 12].forEach((d, i) => { const o = osc('triangle', mf(k + d), t + i * 0.08, 0.5), g = gainTo(sfxBus, 0); env(g, t + i * 0.08, 0.003, 0.16, 0.45); o.connect(g); }); },
   click() { if (!ac) return; const t = ac.currentTime; const o = osc('sine', 1200, t, 0.05), g = gainTo(sfxBus, 0); env(g, t, 0.001, 0.15, 0.04); o.connect(g); },
 };
 
@@ -1252,7 +1259,7 @@ function startSongNow(i) {
   buildWorld(song.pal); buildEnemyGeos(PAL); applyPalMats(); warmShaders();
   if (REC) setTimeout(recStart, 0);
   last = performance.now();   // v16: the build time is not a play frame
-  chart = makeChart(song); live.forEach(e => scene.remove(e.g)); live = []; bullets.forEach(b => scene.remove(b.g)); bullets = [];
+  bossClear(); chart = makeChart(song); live.forEach(e => scene.remove(e.g)); live = []; bullets.forEach(b => scene.remove(b.g)); bullets = [];
   resetStats(); stats.total = chart.length;
   musicBus.gain.cancelScheduledValues(ac.currentTime); musicBus.gain.setValueAtTime(0.8, ac.currentTime);
   const T = MUSIC === 'new' && TRACKS[song.id], buf = T && T.buf, lead = 0.35 + (buf ? T.off : 0);
@@ -1270,7 +1277,7 @@ function stopRun() {
   try { r.bus.gain.setValueAtTime(r.bus.gain.value, ac.currentTime); r.bus.gain.linearRampToValueAtTime(0, ac.currentTime + 0.08); setTimeout(() => r.bus.disconnect(), 300); } catch (e) {}
 }
 function sched() {
-  if (!run || !ac || run.over) return;
+  if (!run || !ac || run.over || run.boss) return;   // K26: Big Bop brings his own music
   const horizon = ac.currentTime + 0.14, stepDur = spb() / 4;
   while (run.nextT < ac.currentTime - 0.05 && run.step <= run.totalBars * 16) { run.step++; run.nextT = run.t0 + run.step * stepDur; }
   while (run.nextT < horizon && run.step <= run.totalBars * 16) { scheduleStep(run.step, run.nextT); run.step++; run.nextT = run.t0 + run.step * stepDur; }
@@ -1433,6 +1440,133 @@ function bopUpd(e) {
   if (p.heart) { p.heart.rotation.y = t * 1.5; p.spark.rotation.y = t * 0.6; p.spark.scale.setScalar(1 + Math.sin(t * 3) * 0.06); }
 }
 
+// ---------- K26 Big Bop: a cute end-of-song boss held up by 3 balloons ----------
+const BOSS_ON = !QS.has('noboss');
+let BOSS = null;
+const BCOL = [0xff5a7a, 0xffd23d, 0x3fd8c8], BBODY = [0xb48cff, 0xff9ad0, 0x7fc8ff];
+function toonMat(c, rim) { return new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color(c) }, uF: { value: 0 }, uR: { value: rim == null ? 0.35 : rim } },
+  vertexShader: `varying vec3 vN; varying vec3 vV; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `uniform vec3 uC; uniform float uF; uniform float uR; varying vec3 vN; varying vec3 vV;
+    void main() { vec3 L = normalize(vec3(-0.35, 0.75, 0.55)); float d = dot(vN, L), sh = 0.62 + 0.38 * smoothstep(-0.25, 0.65, d);
+      float rim = pow(1.0 - abs(dot(vN, vV)), 3.0), sp = pow(max(dot(reflect(-L, vN), vV), 0.0), 30.0);
+      vec3 col = uC * sh + vec3(1.0) * (rim * uR + sp * 0.45); gl_FragColor = vec4(mix(col, vec3(1.0), uF), 1.0);
+      #include <colorspace_fragment>
+    }` }); }
+function bossModel(pal) {
+  const g = new THREE.Group(), seg = TIER.bop ? 40 : 22, S = new THREE.SphereGeometry(1, seg, Math.round(seg * 0.7));
+  const M = (mat, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(S, mat); m.position.set(x, y, z); m.scale.set(sx, sy == null ? sx : sy, sz == null ? sx : sz); g.add(m); return m; };
+  const bodyM = toonMat(BBODY[pal % 3]), belly = toonMat(0xfff1fa, 0.2), white = new THREE.MeshBasicMaterial({ color: 0xffffff }), ink = new THREE.MeshBasicMaterial({ color: 0x2a1a4a });
+  const cheek = new THREE.MeshBasicMaterial({ color: 0xff7fb0, transparent: true, opacity: 0.8 }), gold = toonMat(0xffc93d, 0.5);
+  const body = M(bodyM, 0, 1.55, 0, 1.6, 1.45, 1.5);
+  M(belly, 0, 1.05, 0.8, 0.95, 0.8, 0.75);
+  const eyes = new THREE.Group(); eyes.name = 'eyes'; g.add(eyes);
+  for (const sx of [-1, 1]) { const e = new THREE.Mesh(S, white); e.position.set(sx * 0.52, 2.0, 1.3); e.scale.set(0.32, 0.38, 0.2); eyes.add(e);
+    const p = new THREE.Mesh(S, ink); p.position.set(sx * 0.5, 1.96, 1.47); p.scale.set(0.18, 0.23, 0.08); eyes.add(p);
+    const h = new THREE.Mesh(S, white); h.position.set(sx * 0.45, 2.06, 1.54); h.scale.setScalar(0.065); eyes.add(h);
+    M(cheek, sx * 0.92, 1.6, 1.24, 0.24, 0.15, 0.08); }
+  const smile = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.065, 8, 20, Math.PI), ink); smile.rotation.z = Math.PI; smile.position.set(0, 1.58, 1.5); smile.name = 'smile'; g.add(smile);
+  // crown: band + 5 little points with gems
+  const crown = new THREE.Group(); crown.position.set(0, 2.95, 0); crown.rotation.x = -0.12; g.add(crown);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.6, 0.28, 20, 1, true), gold); band.material.side = THREE.DoubleSide; crown.add(band);
+  for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2, c = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.34, 10), gold); c.position.set(Math.sin(a) * 0.56, 0.3, Math.cos(a) * 0.56); crown.add(c);
+    const gem = new THREE.Mesh(S, new THREE.MeshBasicMaterial({ color: BCOL[i % 3] })); gem.scale.setScalar(0.07); gem.position.set(Math.sin(a) * 0.6, 0.04, Math.cos(a) * 0.6); crown.add(gem); }
+  // little arms up (holding the strings) and feet
+  const arms = []; for (const sx of [-1, 1]) { const a = new THREE.Group(); a.position.set(sx * 1.45, 1.9, 0.1); g.add(a); const m = new THREE.Mesh(S, bodyM); m.scale.set(0.26, 0.42, 0.26); m.position.y = 0.3; a.add(m); a.rotation.z = -sx * 0.5; arms.push(a); }
+  for (const sx of [-1, 1]) M(bodyM, sx * 0.7, 0.18, 0.35, 0.45, 0.22, 0.6);
+  // 3 balloons on strings
+  const balloons = [], spots = [[-1.5, 3.95, 0.1], [0, 4.5, -0.15], [1.5, 3.95, 0.1]], strMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 });
+  spots.forEach((p, i) => { const b = new THREE.Group(); b.position.set(p[0], p[1], p[2]); g.add(b);
+    const m = new THREE.Mesh(S, toonMat(BCOL[i], 0.5)); m.scale.set(0.62, 0.74, 0.62); b.add(m);
+    const sh = new THREE.Mesh(S, white); sh.scale.set(0.12, 0.2, 0.06); sh.position.set(-0.24, 0.26, 0.52); b.add(sh);
+    const k = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.16, 8), m.material); k.position.y = -0.78; k.rotation.x = Math.PI; b.add(k);
+    const hand = arms[i === 1 ? (Math.random() < 0.5 ? 0 : 1) : i === 0 ? 0 : 1];
+    const lg = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), line = new THREE.Line(lg, strMat); g.add(line);
+    balloons.push({ balloon: true, i, g: b, m, line, hand, hp: 3, r: 0.85, center: new THREE.Vector3(), base: new THREE.Vector3(p[0], p[1], p[2]), ph: i * 1.7, flash: 0, wob: 0 }); });
+  tag(g, C.enemy);
+  return { g, body, bodyM, eyes, smile, arms, balloons };
+}
+function bossBanner(big, small) { const el = $('bossTxt'); if (big == null) { el.classList.add('off'); return; } el.firstChild.textContent = big; el.lastChild.textContent = small || ''; el.classList.remove('off'); }
+function bossLeft() { return BOSS ? BOSS.m.balloons.filter(b => b.hp > 0).length : 0; }
+function bossHearts() { return '🎈'.repeat(bossLeft()) + '·'.repeat(3 - bossLeft()); }
+function bossClear() { if (BOSS) { scene.remove(BOSS.m.g); BOSS = null; } bossBanner(null); }
+function bossStart() {
+  if (!run || BOSS) return; run.clearT = 0; const beat = songBeat();
+  live.forEach(e => { if (e.state === 'live') burst(e.center, 0xffffff, 1.4, 0.3); scene.remove(e.g); e.state = 'gone'; }); live = []; chart = [];
+  const m = bossModel(song ? song.pal : 0);
+  BOSS = { m, st: 'enter', t: 0, y: 9, x: 0, beat0: beat, nextBub: 0, hop: 0, giggle: 0, wave: 0, music: { next: 0, step: 0 } };
+  m.g.position.set(0, 9, cam.position.z - 15); scene.add(m.g); run.boss = BOSS;
+  if (run.src && run.trackGain) { const g = run.trackGain.gain; g.cancelScheduledValues(ac.currentTime); g.setValueAtTime(g.value, ac.currentTime); g.linearRampToValueAtTime(0, ac.currentTime + 1.5); }
+  SFX.whee(); bossBanner('BIG BOP!', 'Pop the balloons! ' + bossHearts()); recEvent('boss in');
+}
+function bossHit(b, j) {
+  if (!BOSS || BOSS.st !== 'fight' || b.hp <= 0) return;
+  b.hp--; b.flash = 0.12; b.wob = 1; BOSS.giggle = 0.5; stats.score += 30; SFX.ting(); SFX.giggle(0.6);
+  if (b.hp > 0) { burst(b.center, 0xffffff, 1.4, 0.15); return; }
+  // pop!
+  b.g.visible = false; b.line.visible = false; SFX.pop(); SFX.shatter(); BOSS.hop = 1;
+  const pts = Math.round(500 * stats.mult * JMUL[j]); stats.score += pts; stats.combo++; stats.maxCombo = Math.max(stats.maxCombo, stats.combo); stats.mult = Math.min(4, 1 + Math.floor(stats.combo / 6));
+  burst(b.center, BCOL[b.i], 3.4, 0.35); ringBurst(b.center, 4.5); shockwave(b.center, true);
+  for (let i = 0; i < 26; i++) { const a = Math.random() * 6.28, sp = 2 + Math.random() * 4; spark(sparks, b.center, Math.cos(a) * sp, 1 + Math.random() * 4, Math.sin(a) * sp * 0.5, i % 2 ? BCOL[b.i] : SPARKC[i % SPARKC.length], 0.8 + Math.random() * 0.4, 0, 4, 1.5, 0.7); }
+  popup(b.center, '+' + pts, 'POP!', '#fff');
+  if (!bossLeft()) { BOSS.st = 'land'; BOSS.t = 0; bossBanner('YAY!', 'Big Bop loves you! 💖'); recEvent('boss popped'); }
+  else bossBanner('', 'Pop the balloons! ' + bossHearts());
+  updateHud();
+}
+function bossTick(dt, beat) {
+  if (!BOSS) return; const B = BOSS, m = B.m; if (state !== 'play') { if (state !== 'paused') bossBanner(null); return; }
+  B.t += dt; const t = performance.now() / 1000;
+  const lift = [0, 0.3, 0.65, 1.0][bossLeft()];   // fewer balloons, lower
+  let ty = 0.2 + lift + Math.sin(t * 1.6) * 0.15, tx = Math.sin(t * 0.7) * 1.2, dist = 16;
+  if (B.st === 'enter') { ty = 0.2 + lift + 7 * Math.pow(Math.max(0, 1 - B.t / 2.2), 2); if (B.t > 2.2) { B.st = 'fight'; B.t = 0; B.nextBub = beat + 2; bossBanner('', 'Pop the balloons! ' + bossHearts()); } }
+  else if (B.st === 'fight') {
+    if (beat >= B.nextBub) { B.nextBub = beat + 3; const fake = { g: { position: _bp.set(m.g.position.x, m.g.position.y + 1.6, m.g.position.z) }, arm: null }; fireBullet(fake, Math.floor(beat) + 1); B.giggle = 0.3; }
+    if (B.t > 14) { B.st = 'bye'; B.t = 0; bossBanner('BYE BYE!', 'Big Bop floats home 👋'); recEvent('boss left'); SFX.whee(); }
+  } else if (B.st === 'land') { ty = 0; tx = B.x; if (B.t > 0.5 && B.t < 0.9) ty = Math.sin((B.t - 0.5) / 0.4 * Math.PI) * 0.8;   // a happy hop
+    if (B.t > 0.95 && !B.conf) { B.conf = true; bossParty(); }
+    if (B.t > 3) { B.st = 'done'; } }
+  else if (B.st === 'bye') { ty = 0.2 + lift + B.t * B.t * 3; tx = B.x; if (B.t > 2.4) B.st = 'done'; }
+  if (B.st === 'done') { m.g.visible = false; bullets.forEach(b => scene.remove(b.g)); bullets = []; B.done = true; bossBanner(null); return; }
+  B.x += (tx - B.x) * Math.min(1, dt * 1.5); B.y += (ty - B.y) * Math.min(1, dt * (B.st === 'land' ? 8 : 3));
+  const sq = B.hop > 0 ? 1 + Math.sin(B.hop * Math.PI) * 0.12 : 1; B.hop = Math.max(0, B.hop - dt * 2.5);
+  m.g.position.set(B.x, B.y, cam.position.z - dist); m.g.scale.set(1.1 * sq, 1.1 * (2 - sq), 1.1 * sq);
+  m.g.rotation.y = Math.atan2(cam.position.x - m.g.position.x, cam.position.z - m.g.position.z) + Math.sin(t * 1.1) * 0.12;
+  m.g.rotation.z = Math.sin(t * 1.4) * 0.06 + (B.giggle > 0 ? Math.sin(t * 40) * 0.05 : 0); B.giggle = Math.max(0, B.giggle - dt);
+  m.eyes.scale.y = (t % 3.2) < 0.12 ? 0.15 : 1;   // blink
+  m.smile.scale.set(1, B.giggle > 0 || B.st === 'land' ? 1.6 : 1, 1);
+  m.arms.forEach((a, i) => { const s = i ? 1 : -1; a.rotation.z = B.st === 'land' ? -s * (2.2 + Math.sin(t * 9) * 0.4) : -s * (0.5 + Math.sin(t * 2 + i) * 0.1); });
+  m.g.updateMatrixWorld(true);
+  for (const b of m.balloons) { if (b.hp <= 0) continue;
+    b.wob = Math.max(0, b.wob - dt * 3); b.flash = Math.max(0, b.flash - dt);
+    b.g.position.set(b.base.x + Math.sin(t * 1.3 + b.ph) * 0.18, b.base.y + Math.sin(t * 1.7 + b.ph) * 0.15, b.base.z);
+    b.g.rotation.z = Math.sin(t * 1.1 + b.ph) * 0.12 + Math.sin(b.wob * 20) * b.wob * 0.3; b.g.scale.setScalar(1 + b.wob * 0.15);
+    b.m.material.uniforms.uF.value = b.flash > 0 ? 0.7 : 0;
+    b.g.updateMatrixWorld(true); b.center.setFromMatrixPosition(b.g.matrixWorld);
+    const P = b.line.geometry.attributes.position; _bp.set(0, -0.9, 0).applyMatrix4(b.g.matrix); P.setXYZ(0, _bp.x, _bp.y, _bp.z);
+    _bp.set(0, 0.6, 0).applyMatrix4(b.hand.matrix); P.setXYZ(1, _bp.x, _bp.y, _bp.z); P.needsUpdate = true; }
+  m.bodyM.uniforms.uF.value = B.giggle > 0.4 ? 0.25 : 0;
+}
+const _bp = new THREE.Vector3();
+function bossParty() {   // landed: confetti shower + hearts, big bonus
+  const c = _bp.copy(BOSS.m.g.position).setY(2.2), pts = 3000 * stats.mult; stats.score += pts; flashA = 0.25; shake = Math.max(shake, 0.1);
+  for (let i = 0; i < 90; i++) { const a = Math.random() * 6.28, sp = 2 + Math.random() * 6; spark(sparks, c, Math.cos(a) * sp, 3 + Math.random() * 6, Math.sin(a) * sp * 0.6, SPARKC[i % SPARKC.length], 1.2 + Math.random() * 0.6, Math.random() * 0.3, 5, 1.2, 0.8); }
+  burst(c, 0xffffff, 5, 0.4); ringBurst(c, 6); shockwave(c, true); shatter(c, 20); popup(c, '+' + fmt(pts), 'BIG HUG!', '#fff'); SFX.giggle(1); SFX.tada(); updateHud();
+}
+function bossSched() {   // a gentle music-box loop in the song's key while Big Bop is here
+  if (!BOSS || !run || BOSS.done || state === 'results' || state === 'title') return;
+  const M = BOSS.music, b = spb(), stepDur = b / 4, horizon = ac.currentTime + 0.14;
+  if (!M.next) { M.step = Math.ceil((ac.currentTime + 0.05 - run.t0) / stepDur); M.next = run.t0 + M.step * stepDur; }
+  while (M.next < ac.currentTime - 0.05) { M.step++; M.next += stepDur; }
+  while (M.next < horizon) { const s = M.step, st = s & 15, bar = Math.max(0, s >> 4), c = chordAt(song, bar), t = M.next;
+    if (st % 8 === 0) I.kick(run, t, 0.55);
+    if (st === 4 || st === 12) I.clap(run, t, 0.22);
+    if (st % 4 === 2) { I.hat(run, t, 0.12, false); I.bass(run, t, c.root - 12, b * 0.4, 0.22); }
+    if (st % 2 === 0) I.lead(run, t, c.tones[song.arp[st] % 6] + 24, b / 4 * 0.9, 0.05);
+    if (st === 0) I.pad(run, t, c.tones.slice(0, 3), b * 4, 0.045);
+    M.step++; M.next += stepDur; }
+}
+setInterval(() => { if (ac) bossSched(); }, 40);
+
+
 // ---------- spawn / update enemies ----------
 function spawn(e) {
   const g = new THREE.Group();
@@ -1521,6 +1655,7 @@ function pickTargets(tol, max) {
     if (ang < allow) _cands.push({ obj, point: c, dist, s: ang / allow + dist * 0.002 }); };
   for (const e of live) if (e.state === 'live' && e.age >= 0.6) consider(e, e.center, e.r);
   for (const b of bullets) if (b.alive) consider(b, b.g.position, b.r);
+  if (BOSS && BOSS.st === 'fight') for (const b of BOSS.m.balloons) if (b.hp > 0) consider(b, b.center, b.r);
   _cands.sort((a, b) => a.s - b.s); return _cands.slice(0, max);
 }
 function pickTarget(tol) { const a = pickTargets(tol, 1); return a.length ? a[0] : null; }
@@ -1548,6 +1683,7 @@ function fire() {
   stats.hits++; if (onBeat) stats.onBeat++; if (j === 'perfect') stats.perfect++;
   const dmg = W.dmg2 && hits.length === 1 ? 2 : 1;
   for (const hit of hits) {
+    if (hit.obj.balloon) { bossHit(hit.obj, j); continue; }
     if (hit.obj.fb !== undefined) {   // a bullet
       hit.obj.alive = false; scene.remove(hit.obj.g); stats.bulletsShot++; SFX.pop(); burst(hit.obj.g.position, PAL.bullet, 1.6, 0.25);
       const pts = Math.round(30 * stats.mult * JMUL[j]); stats.score += pts; popup(hit.obj.g.position, '+' + pts, JTXT[j], '#ffb36e');
@@ -1605,7 +1741,7 @@ function showResults() {
   $('resSong').textContent = song.name;
   $('resGrade').innerHTML = '★'.repeat(n) + '<i>' + '★'.repeat(3 - n) + '</i>';
   $('resCheer').textContent = n === 3 ? 'SUPER STAR!' : n === 2 ? 'GREAT JOB!' : 'NICE TRY! PLAY AGAIN?';
-  $('resTable').innerHTML = [['Score', fmt(stats.score)], ['Boppers popped', stats.kills + ' / ' + stats.total], ['Bubbles popped', stats.bulletsShot],
+  $('resTable').innerHTML = [['Score', fmt(stats.score)], ['Boppers popped', stats.kills + ' / ' + stats.total], ['Bubbles popped', stats.bulletsShot], ...(BOSS ? [['Big Bop', bossLeft() ? 'floated home 👋' : 'all balloons popped! 🎈']] : []),
     ['Best streak', stats.maxCombo], ['On the beat', Math.round(beatp * 100) + '%']]
     .map(r => '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>').join('');
   if (ac) { const t = ac.currentTime + 0.1; [0, 4, 7, 12, 16].forEach((d, i) => { if (i >= n + 2) return; const o = osc('triangle', mf(song.key + 12 + d), t + i * 0.12, 0.3), g = gainTo(sfxBus, 0); env(g, t + i * 0.12, 0.003, 0.25, 0.28); o.connect(g); }); }
@@ -1677,7 +1813,7 @@ $('setDoneBtn').onclick = e => { e.stopPropagation(); SFX.click(); closeSettings
 $('testBtn').onclick = () => { initAudio(); state = 'test'; testSeen = {}; document.querySelectorAll('#test [data-k]').forEach(d => d.className = d.className.replace(/ ?(hit|seen)/g, '')); testLog('Waiting for input…'); showOnly('test'); };
 $('testDoneBtn').onclick = () => toTitle();
 $('testCalBtn').onclick = () => startCalib(false, 'test');
-function toTitle() { if (run) attractBeat = songBeat() / 0.8; stopRun(); state = 'title'; $('hud').classList.add('hidden'); live.forEach(e => scene.remove(e.g)); live = []; bullets.forEach(b => scene.remove(b.g)); bullets = []; renderSongs(); showOnly('title'); }
+function toTitle() { if (run) attractBeat = songBeat() / 0.8; stopRun(); bossClear(); state = 'title'; $('hud').classList.add('hidden'); live.forEach(e => scene.remove(e.g)); live = []; bullets.forEach(b => scene.remove(b.g)); bullets = []; renderSongs(); showOnly('title'); }
 function pauseGame() { if (state !== 'play') return; state = 'paused'; if (ac) ac.suspend(); showOnly('pause'); }
 function resumeGame() { if (state !== 'paused') return; showOnly(null); state = 'play'; if (ac) ac.resume(); updateAimMode(); }
 let calReturn = null;
@@ -2270,9 +2406,12 @@ function frame(now) {
     if (state === 'play') { stats.regen += dt / spb(); if (stats.regen > 16 && stats.shield < 3) { stats.shield++; stats.regen = 0; updateHud(); } }
     const pr = Math.round(Math.min(1, Math.max(0, beat / (run ? run.totalBars * 4 : 1))) * 400) / 400;
     if (pr !== lastProg) { lastProg = pr; $('prog').firstChild.style.transform = 'scaleX(' + pr + ')'; }
-    if (state === 'play' && run && !BENCH && !chart.length && !live.length && !bullets.length && stats.total) {   // v21: end once the last enemy is gone
-      run.clearT = (run.clearT || 0) + dt; if (run.clearT > 1.2) { run.early = true; endSong(); } }
-    if (state === 'play' && run && beat > run.totalBars * 4 + 3) endSong();
+    bossTick(dt, beat);
+    const bossWant = BOSS_ON && !BENCH && run && !run.boss && stats.total;   // K26: Big Bop closes every song
+    if (state === 'play' && bossWant && (QS.get('boss') === 'now' || beat > run.totalBars * 4 - 1)) bossStart();
+    if (state === 'play' && run && !BENCH && !chart.length && !live.length && !bullets.length && stats.total && (!run.boss || run.boss.done)) {   // v21: end once the last enemy is gone
+      run.clearT = (run.clearT || 0) + dt; if (bossWant && run.clearT > 0.8) bossStart(); else if (run.clearT > (run.boss ? 0.4 : 1.2)) { run.early = true; endSong(); } }
+    if (state === 'play' && run && beat > run.totalBars * 4 + 3 && (!run.boss || run.boss.done)) endSong();
     if (AUTOPLAY && state === 'play') autoTick(beat);
     // audio watchdog: the clock must move while playing
     if (state === 'play' && ac) {
@@ -2336,6 +2475,7 @@ function autoTick(beat) {
   const step = Math.floor(beat * 2); if (step === autoLast) return; autoLast = step;
   let target = null, best = 1e9;
   for (const b of bullets) if (b.alive && b.ab - beat < best) { best = b.ab - beat; target = b.g.position; }
+  if ((!target || best > 1.2) && BOSS && BOSS.st === 'fight') for (const b of BOSS.m.balloons) if (b.hp > 0) { target = b.center; best = 0.5; break; }
   if (!target || best > 1.2) for (const e of live) if (e.state === 'live' && e.age >= 0.8) { const due = e.sb + 2 - beat; if (due < best) { best = due; target = e.center; } }
   if (!target) return;
   _pp.copy(target).project(cam); setAimPx((_pp.x + 1) / 2 * innerWidth, (1 - _pp.y) / 2 * innerHeight, false); fire();
