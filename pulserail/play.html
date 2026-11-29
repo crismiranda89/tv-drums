@@ -134,9 +134,18 @@
   .corner{position:absolute;top:14px;padding:.6em 1.1em;border-radius:1.4em;border:3px solid rgba(255,255,255,.5);background:rgba(255,255,255,.14);color:#fff;font:inherit;font-weight:800;font-size:max(14px,1.35vw);letter-spacing:.06em;cursor:pointer;z-index:2;text-transform:none;min-width:0;margin:0}
   .corner.cl{left:14px}.corner:focus,.corner:hover,.corner.kf{background:#ff4fa0;outline:none}
   .tvua .corner{font-size:30px;top:4vh}.tvua .corner.cl{left:3.5vw}
+  #boot{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;
+    background:radial-gradient(circle at 50% 45%,#3a1460,#0c0418 70%);color:#fff;font-family:inherit;text-align:center}
+  #boot b{font-size:46px;font-weight:900;letter-spacing:.12em;text-shadow:0 0 18px #ff3d9a,0 0 4px #3de8ff}
+  #boot i{display:flex;gap:10px}#boot i span{width:14px;height:14px;border-radius:50%;background:#3de8ff;box-shadow:0 0 10px #3de8ff;animation:bootB .9s infinite ease-in-out}
+  #boot i span:nth-child(2){animation-delay:.15s;background:#ffd23d;box-shadow:0 0 10px #ffd23d}#boot i span:nth-child(3){animation-delay:.3s;background:#ff3d9a;box-shadow:0 0 10px #ff3d9a}
+  @keyframes bootB{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+  #boot small{font-size:15px;opacity:.8;letter-spacing:.2em}#boot button{font:inherit;font-weight:800;font-size:18px;padding:10px 26px;border-radius:22px;border:0;background:#ff3d9a;color:#fff}
 </style>
 </head>
 <body>
+<div id="boot"><b>PULSE RAIL</b><i><span></span><span></span><span></span></i><small id="bootMsg">LOADING…</small></div>
+<script>setTimeout(function () { var m = document.getElementById('bootMsg'); if (m && document.getElementById('boot')) m.innerHTML = 'Still loading… <br><br><button onclick="location.reload()">Try again</button>'; }, 20000);</script>
 <canvas id="c"></canvas>
 <div id="reticle"><u></u><i></i><b></b></div><div id="lock"><i></i><i></i><i></i><i></i></div><div id="flash"></div><div id="missed">MISSED</div><div id="audioMsg" class="hidden">Tap or press OK to resume audio</div>
 <div id="dmg"></div>
@@ -207,29 +216,36 @@ const QS = new URLSearchParams(location.search);
 let AUTOPLAY = QS.has('autoplay');
 const TVUA = /Tizen|Web0S|webOS|SMART-TV|SmartTV|NetCast|HbbTV|BRAVIA|VIDAA|AFT[A-Z]|CrKey|GoogleTV|Android TV/i.test(UA);
 const LGTV = /Web0S|webOS|NetCast/i.test(UA);
-// ---------- graphics profile: 'tv' = Low, 'phone' = Medium, 'pc' = High ----------
+// ---------- graphics profile (v15, as Kids): 'tv' = Lite, 'phone' = Low, 'pc' = Medium, 'ultra' = High, 'max' = Ultra ----------
 const GKEY = 'pulserail.gfx';
 const qGfx = QS.get('gfx');
-if (qGfx) { if (/^(tv|phone|pc)$/.test(qGfx)) localStorage.setItem(GKEY, qGfx); else localStorage.removeItem(GKEY); }
+if (qGfx) { if (/^(tv|phone|pc|ultra|max)$/.test(qGfx)) localStorage.setItem(GKEY, qGfx); else localStorage.removeItem(GKEY); }
 let GPU = '';
 try { const g = document.createElement('canvas').getContext('webgl'), x = g && g.getExtension('WEBGL_debug_renderer_info');
   GPU = x ? String(g.getParameter(x.UNMASKED_RENDERER_WEBGL)) : ''; const lc = g && g.getExtension('WEBGL_lose_context'); if (lc) lc.loseContext(); } catch (e) {}
 const PHONEUA = !TVUA && (/Android|iPhone|iPad|Mobile/i.test(UA) || (matchMedia('(pointer:coarse)').matches && Math.min(innerWidth, innerHeight) < 900));
 const WEAKGPU = /Mali|PowerVR|Adreno|VideoCore|Vivante|Realtek|MStar|Novatek|SwiftShader|llvmpipe/i.test(GPU);
 const STORED = localStorage.getItem(GKEY);
-const PROFILE = STORED || (TVUA ? 'tv' : PHONEUA ? 'phone' : WEAKGPU ? 'tv' : 'pc');
+const STRONGGPU = PHONEUA ? /Adreno \(TM\) (7[3-9]\d|8\d\d)|Immortalis|Mali-G7[1-9]\d|Mali-G78|Xclipse|Apple GPU/i.test(GPU)
+  : /Apple M\d|NVIDIA|GeForce|RTX|Radeon (RX|Pro)|Intel\(R\) Arc/i.test(GPU);   // v15: Auto = Ultra on a good machine
+const PROFS = ['tv', 'phone', 'pc', 'ultra', 'max'], AUTODOWN = localStorage.getItem('pulserail.autodown');
+const AUTO_PROF = TVUA ? 'tv' : PHONEUA ? (STRONGGPU ? 'max' : 'phone') : WEAKGPU ? 'tv' : STRONGGPU ? 'max' : 'pc';
+const PROFILE = PROFS.includes(STORED) ? STORED : PROFS.includes(AUTODOWN) && PROFS.indexOf(AUTODOWN) < PROFS.indexOf(AUTO_PROF) ? AUTODOWN : AUTO_PROF;
 const TIER = {
   tv:    { pr: Math.min(1, 1280 / Math.max(1, innerWidth)), aa: false, segs: 5, back: false, shards: 6,  rows: 2.6, motes: 0,   glow: false },
   phone: { pr: 1.5, aa: false, segs: 6, back: true,  shards: 10, rows: 1.9, motes: 60,  glow: true },
-  pc:    { pr: 2,   aa: true,  segs: 8, back: true,  shards: 16, rows: 1.5, motes: 160, glow: true },
+  pc:    { pr: 1.5, aa: true,  segs: 8, back: true,  shards: 16, rows: 1.5, motes: 160, glow: true, hq: true },
+  ultra: { pr: 2,   aa: true,  segs: 8, back: true,  shards: 20, rows: 1.5, motes: 200, glow: true, hq: true, ultra: true },
+  max:   { pr: 2,   aa: true,  segs: 9, back: true,  shards: 20, rows: 1.5, motes: 240, glow: true, hq: true, ultra: true, glass: true, post: true },
 }[PROFILE];
 if (PROFILE === 'tv') document.documentElement.classList.add('tv');
 if (TVUA) document.documentElement.classList.add('tvua');
 
-const R = new THREE.WebGLRenderer({ canvas, antialias: TIER.aa, powerPreference: PROFILE === 'pc' ? 'high-performance' : 'default' });
+const R = new THREE.WebGLRenderer({ canvas, antialias: TIER.aa, powerPreference: TIER.hq ? 'high-performance' : 'default' });
 R.setPixelRatio(Math.min(window.devicePixelRatio || 1, TIER.pr));
 R.outputColorSpace = THREE.SRGBColorSpace;
-const VERSION = 14;   // v14: recorded music per song (New/Classic) + kids-style play logs (edition 'adult', auto Measure off) + idle flash/damage layers hidden
+const VERSION = 15;   // v15: Kids graphics port (5 levels, Auto = Ultra on strong GPUs, bloom, glass towers, reflections)
+const VERSION_14 = 14;   // v14: recorded music per song (New/Classic) + kids-style play logs (edition 'adult', auto Measure off) + idle flash/damage layers hidden
 // ---------- live quality knobs + Auto-tune ----------
 // Auto-tune (on by default, can be switched off) walks down a ladder, cheapest-looking loss first,
 // and climbs back when frames are fast again. Off = the chosen quality stays fixed.
@@ -256,12 +272,14 @@ function applyQ() {
   haloMat.visible = haloHot.visible = bGlowMat.visible = Q.halos; rimMat.visible = Q.rims;
   if (scene.fog) scene.fog.far = SEG * (Q.far - 1.2);
 }
-const GOV = { acc: 0, n: 0, slowWin: 0, fastWin: 0, cool: 0, ceil: 99, ceilT: 0 };
+const GOV = { low: 0, acc: 0, n: 0, slowWin: 0, fastWin: 0, cool: 0, ceil: 99, ceilT: 0 };
 function gfxWatch(dt) {   // 1 s windows: 2 slow windows step down, 6 fast windows step up
   if (document.hidden || dt > 0.25 || probe) return;
   GOV.acc += dt; GOV.n++; GOV.cool -= dt; GOV.ceilT -= dt; if (GOV.ceilT <= 0) GOV.ceil = 99;
   if (GOV.acc < 1) return;
   const avg = GOV.acc / GOV.n; GOV.acc = 0; GOV.n = 0;
+  if (!STORED && !BENCH && state === 'play' && Q.lvl >= 4 && PROFILE !== 'tv' && ++GOV.low === 20) {   // v15: Auto was too ambitious here
+    localStorage.setItem('pulserail.autodown', PROFS[PROFS.indexOf(PROFILE) - 1]); recEvent('auto graphics: next time ' + PROFS[PROFS.indexOf(PROFILE) - 1]); }
   if (!autoTune || GOV.cool > 0) return;
   if (avg > 0.0195) { GOV.fastWin = 0; if (++GOV.slowWin >= 2) { GOV.slowWin = 0; stepQ(1); } }
   else if (avg < 0.0172) { GOV.slowWin = 0; if (++GOV.fastWin >= 6 && Q.lvl > 0 && Q.lvl - 1 < GOV.ceil) { GOV.fastWin = 0; stepQ(-1); } }
@@ -332,6 +350,33 @@ function shadeGeo(g, pal) {
   }
   return g;
 }
+// v15: flat strips on the road that fade with distance (fake wet-road reflections), additive
+function RAcc() { return { p: [], c: [], u: [] }; }
+function putR(acc, x, z0, z1, w, col, k, flat) {
+  _c.set(col).multiplyScalar(k || 1); const y = 0.012, a = x - w / 2, b = x + w / 2;
+  acc.p.push(a, y, z0, b, y, z0, b, y, z1, a, y, z0, b, y, z1, a, y, z1);
+  for (let i = 0; i < 6; i++) acc.c.push(_c.r, _c.g, _c.b);
+  const f = flat ? 0 : 1; acc.u.push(0, 0, 1, 0, 1, f, 0, 0, 1, f, 0, f);
+}
+function bakeR(acc) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(acc.p, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(acc.c, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(acc.u, 2)); g.computeBoundingSphere(); return g; }
+const reflMat = new THREE.ShaderMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: true,
+  uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog]),
+  vertexShader: '#include <common>\n#include <fog_pars_vertex>\nvarying vec3 vC; varying vec2 vU;\nvoid main() { vC = color; vU = uv; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}',
+  fragmentShader: '#include <common>\n#include <fog_pars_fragment>\nvarying vec3 vC; varying vec2 vU;\nvoid main() { float a = (1.0 - vU.y) * (1.0 - vU.y) * (1.0 - abs(vU.x - 0.5) * 2.0);\n  gl_FragColor = vec4(vC * a * 0.6, 1.0);\n#include <fog_fragment>\n  gl_FragColor.rgb *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);\n}' });
+const CYL8 = new THREE.CylinderGeometry(0.5, 0.5, 1, 8, 1).toNonIndexed(), CONE8 = new THREE.ConeGeometry(0.5, 1, 8, 1).toNonIndexed();
+// v15 Ultra: glass towers: dark tinted glass, sky colour at grazing angles, a window grid and a slow light sweep
+const GLASSU = { uTime: { value: 0 }, uSky: { value: new THREE.Color() }, uNeon: { value: new THREE.Color() } };
+const glassMat = new THREE.ShaderMaterial({ vertexColors: true, fog: true, uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, GLASSU]),
+  vertexShader: '#include <common>\n#include <fog_pars_vertex>\nvarying vec3 vC; varying vec3 vN; varying vec3 vV; varying vec3 vW;\n' +
+    'void main() { vC = color; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mvPosition = viewMatrix * w; vN = normalize(normalMatrix * normal); vV = normalize(-mvPosition.xyz);\n' +
+    '  gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}',
+  fragmentShader: '#include <common>\n#include <fog_pars_fragment>\nuniform float uTime; uniform vec3 uSky; uniform vec3 uNeon; varying vec3 vC; varying vec3 vN; varying vec3 vV; varying vec3 vW;\n' +
+    'void main() { float fr = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.5); vec3 c = vC * 0.35 + uSky * (0.18 + 0.55 * fr);\n' +
+    '  vec2 g = abs(fract(vec2(vW.x + vW.z, vW.y) * vec2(0.55, 0.42)) - 0.5); float grid = step(0.46, max(g.x, g.y)); c = mix(c, vC * 0.25, grid * 0.7);\n' +
+    '  float sweep = smoothstep(0.0, 1.0, 1.0 - abs(fract(vW.y * 0.025 - uTime * 0.06) - 0.5) * 8.0); c += uNeon * sweep * 0.35 * (1.0 - grid);\n' +
+    '  float lit = step(0.83, fract(sin(dot(floor(vec2(vW.x + vW.z, vW.y) * vec2(0.55, 0.42)), vec2(12.9898, 78.233))) * 43758.5453)); c += vC * lit * 1.4 * (1.0 - grid);\n' +
+    '  gl_FragColor = vec4(c, 1.0);\n#include <fog_fragment>\n}' });
 function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function glowTex() {
   const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
@@ -367,22 +412,25 @@ const sunL = new THREE.DirectionalLight(0xffffff, 2.2); sunL.position.set(-0.5, 
 let dropS = 0, neonKick = 0, skyMat = null, sunMesh = null; const _dropC = new THREE.Color(); let world = null, PAL = PALS[0], segments = [], skyGroup = null, motes = null;
 
 function buildSegment(pal, rnd, idx) {
-  const lit = Acc(), neon = Acc(), win = Acc();
+  const lit = Acc(), neon = Acc(), win = Acc(), refl = RAcc(), glass = Acc();
   put(lit, BOXN, mtx(0, -0.5, -SEG / 2, 12, 1, SEG), pal.floor);
   for (const s of [-1, 1]) {
     put(lit, BOXN, mtx(s * 7.25, -0.35, -SEG / 2, 2.5, 1, SEG), pal.walk);
     put(neon, BOXN, mtx(s * 6.0, 0.17, -SEG / 2, 0.09, 0.05, SEG), pal.neonB);
+    if (TIER.ultra) putR(refl, s * 5.55, 0, -SEG, 0.9, pal.neonB, 0.55, true);   // v15 High: wet-road glow along the kerb
     // street lamps every half segment
     for (let k = 0; k < 2; k++) { const z = -4 - k * 12;
       put(lit, BOXN, mtx(s * 6.6, 2.4, z, 0.14, 4.8, 0.14), pal.walk, 1.6);
       put(lit, BOXN, mtx(s * 6.1, 4.8, z, 1.1, 0.12, 0.14), pal.walk, 1.6);
-      put(win, BOXN, mtx(s * 5.65, 4.7, z, 0.35, 0.08, 0.3), pal.win[3]); }
+      put(win, BOXN, mtx(s * 5.65, 4.7, z, 0.35, 0.08, 0.3), pal.win[3]);
+      if (TIER.ultra) putR(refl, s * 5.65, z - 0.3, z + 5.5, 0.55, pal.win[0], 0.7); }
   }
   for (let k = 0; k < 4; k++) put(win, BOXN, mtx(0, 0.01, -(k * 6 + 1.5), 0.14, 0.02, 2.6), pal.neonA, 0.8);
   // gate across the street at the start of every segment (flashes on the downbeat)
   const gc = idx % 2 ? pal.neonA : pal.neonB;
   put(neon, BOXN, mtx(-6.4, 3.6, -0.5, 0.32, 7.2, 0.32), gc); put(neon, BOXN, mtx(6.4, 3.6, -0.5, 0.32, 7.2, 0.32), gc);
   put(neon, BOXN, mtx(0, 7.2, -0.5, 13.1, 0.32, 0.32), gc);
+  if (TIER.ultra) { for (const s of [-1, 1]) putR(refl, s * 6.4, -0.3, 7.5, 0.7, gc, 0.8); for (let k = 0; k < 4; k++) putR(refl, 0, -(k * 6 + 2.8), -(k * 6 + 0.2) + 2.2, 0.5, pal.neonA, 0.35); }
   put(lit, BOXN, mtx(0, 7.75, -0.5, 13.6, 0.7, 0.9), pal.bldg[0], 1.3);
   // buildings along both sides
   for (const s of [-1, 1]) {
@@ -391,6 +439,21 @@ function buildSegment(pal, rnd, idx) {
       const d = Math.min(-z + SEG, 4 + rnd() * 6) - 0.4, w = 6 + rnd() * 9, h = 7 + rnd() * (PROFILE === 'tv' ? 16 : 26);
       const zc = z - d / 2, xc = s * (8.5 + w / 2), col = pal.bldg[Math.floor(rnd() * pal.bldg.length)], k = 0.85 + rnd() * 0.35;
       put(lit, BOXN, mtx(xc, h / 2, zc, w, h, d), col, k);
+      if (TIER.hq) {   // v15 Medium: ledges every few floors on the street face + a roof rim
+        for (let y = 3.2; y < h - 1; y += 3.4 + (idx % 2) * 0.8) put(lit, BOXN, mtx(s * 8.42, y, zc, 0.26, 0.16, d + 0.05), col, k * 2.1);
+        put(lit, BOXN, mtx(xc, h + 0.18, zc, w + 0.1, 0.36, d + 0.1), col, k * 1.9);
+        put(lit, BOXN, mtx(xc, h + 0.05, zc, w - 0.5, 0.2, d - 0.5), col, k * 0.75); }
+      if (TIER.ultra) {   // v15 High: roof tanks / AC units, and a neon billboard facing the street on some roofs
+        const rx = xc + s * (rnd() - 0.5) * w * 0.4, rz = zc + (rnd() - 0.5) * d * 0.4;
+        if (rnd() < 0.5) { put(lit, CYL8, mtx(rx, h + 1.1, rz, 0.9, 1.4, 0.9), col, k * 1.4); put(lit, CONE8, mtx(rx, h + 2.0, rz, 1.0, 0.4, 1.0), col, k * 1.1);
+          for (const q of [-0.5, 0.5]) put(lit, BOXN, mtx(rx + q, h + 0.25, rz, 0.08, 0.5, 0.08), col, k * 0.8); }
+        else for (let a = 0; a < 2; a++) put(lit, BOXN, mtx(rx + (a - 0.5) * 1.2, h + 0.55, rz, 0.9, 0.7, 0.8), pal.walk, 1.5);
+        if (rnd() < 0.4 && d > 4) { const bw = Math.min(w * 0.7, 5.5), by = h + 2.4, bx = s * (8.6 + bw / 2), bc = rnd() < 0.5 ? pal.neonA : pal.neonB, bz = z - 0.35;
+          put(win, PLANEN, mtx(bx, by, bz, bw, 2.2, 1), pal.win[Math.floor(rnd() * pal.win.length)], 0.35);
+          for (const [ox, oy, sx2, sy2] of [[0, 1.1, bw, 0.09], [0, -1.1, bw, 0.09], [-bw / 2, 0, 0.09, 2.2], [bw / 2, 0, 0.09, 2.2]]) put(neon, BOXN, mtx(bx + ox, by + oy, bz + 0.02, sx2, sy2, 0.06), bc);
+          for (let k2 = 0; k2 < 3; k2++) put(neon, BOXN, mtx(bx - bw * 0.3 + k2 * bw * 0.22, by + 0.1 - k2 * 0.25, bz + 0.03, bw * 0.16, 0.16, 0.04), bc, 0.9);
+          put(lit, BOXN, mtx(bx, h + 0.7, bz - 0.2, 0.12, 1.4, 0.12), pal.walk, 1.4); }
+      }
       if (rnd() < 0.6) put(lit, BOXN, mtx(xc + s * w * 0.1, h + 1, zc, w * 0.45, 2, d * 0.5), col, k * 1.2);
       if (rnd() < 0.35) { put(lit, BOXN, mtx(xc - s * w * 0.2, h + 3.5, zc, 0.12, 5, 0.12), col, 1.6); put(neon, BOXN, mtx(xc - s * w * 0.2, h + 6.1, zc, 0.3, 0.3, 0.3), pal.neonA); }
       // lit window bands on the street side
@@ -405,11 +468,13 @@ function buildSegment(pal, rnd, idx) {
       z -= d + (rnd() < 0.3 ? 1.2 : 0.4);
     }
     if (TIER.back) for (let zz = 0; zz > -SEG; zz -= 8) { const h = 22 + rnd() * 34, w = 8 + rnd() * 8;
-      put(lit, BOXN, mtx(s * (26 + rnd() * 10), h / 2, zz - 4, w, h, 7), pal.bldg[1], 0.7);
+      put(TIER.glass && rnd() < 0.6 ? glass : lit, BOXN, mtx(s * (26 + rnd() * 10), h / 2, zz - 4, w, h, 7), pal.bldg[1], TIER.glass ? 1 : 0.7);
       if (rnd() < 0.5) put(neon, BOXN, mtx(s * (22 - 0.2), h * 0.8, zz - 4, 0.2, 0.2, 7), pal.neonB); }
   }
   const g = new THREE.Group();
   g.add(tag(new THREE.Mesh(shadeGeo(bake(lit), pal), litMat), C.city), tag(new THREE.Mesh(bake(neon), neonMat), C.neon), tag(new THREE.Mesh(bake(win), winMat), C.neon));
+  if (refl.p.length) { const rm = new THREE.Mesh(bakeR(refl), reflMat); rm.renderOrder = 2; g.add(tag(rm, C.neon)); }
+  if (glass.p.length) g.add(tag(new THREE.Mesh(bake(glass), glassMat), C.city));
   return g;
 }
 function sunTex(pal) {
@@ -422,7 +487,7 @@ function sunTex(pal) {
 }
 function buildSky(pal) {
   const grp = new THREE.Group();
-  const sg = new THREE.SphereGeometry(150, 20, 14), pos = sg.attributes.position, cols = [];
+  const sg = TIER.ultra ? new THREE.SphereGeometry(150, 40, 28) : new THREE.SphereGeometry(150, 20, 14), pos = sg.attributes.position, cols = [];
   const top = new THREE.Color(pal.sky[0]), mid = new THREE.Color(pal.sky[1]), hor = new THREE.Color(pal.sky[2]), fl = new THREE.Color(pal.floor), c = new THREE.Color();
   for (let i = 0; i < pos.count; i++) { const t = pos.getY(i) / 150;
     if (t > 0.18) c.copy(mid).lerp(top, Math.min(1, (t - 0.18) / 0.6)); else if (t > -0.02) c.copy(hor).lerp(mid, (t + 0.02) / 0.2); else c.copy(fl);
@@ -437,6 +502,14 @@ function buildSky(pal) {
     put(sk, BOXN, mtx(Math.sin(ang) * R, h / 2 - 2, -Math.cos(ang) * R, 7, h, 7, 0, -ang, 0), skc); }
   const skl = new THREE.Mesh(bake(sk), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }));
   skl.renderOrder = 19; grp.add(skl);   // v7: writes depth so the sky behind it is skipped
+  if (TIER.ultra) {   // v15 High: stars in the upper sky + a soft halo behind the sun
+    const n = 700, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const a = r() * 6.283, el = 0.18 + Math.pow(r(), 0.7) * 1.2, R2 = 140;
+      p[i * 3] = Math.sin(a) * Math.cos(el) * R2; p[i * 3 + 1] = Math.sin(el) * R2; p[i * 3 + 2] = -Math.cos(a) * Math.cos(el) * R2; }
+    const sgm = new THREE.BufferGeometry(); sgm.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    const st = new THREE.Points(sgm, new THREE.PointsMaterial({ color: 0xffffff, size: 1.3, sizeAttenuation: false, transparent: true, opacity: 0.75, fog: false, depthWrite: false }));
+    st.renderOrder = 21; grp.add(st);
+    const halo = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshBasicMaterial({ map: GLOW, color: new THREE.Color(pal.sun[1]), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, fog: false, depthWrite: false }));
+    halo.position.set(0, 14, -136); halo.renderOrder = -3; grp.add(halo); }
   return tag(grp, C.sky);
 }
 function buildWorld(palIdx) {
@@ -446,6 +519,7 @@ function buildWorld(palIdx) {
   scene.fog = new THREE.Fog(PAL.fog, SEG * 0.8, SEG * (TIER.segs - 1.2));
   scene.background = new THREE.Color(PAL.fog);
   hemi.color.set(PAL.hemi[0]); hemi.groundColor.set(PAL.hemi[1]); sunL.color.set(PAL.sunL);
+  GLASSU.uSky.value.set(PAL.sky[1]); GLASSU.uNeon.value.set(PAL.neonB); glassMat.uniforms.uSky.value.copy(GLASSU.uSky.value); glassMat.uniforms.uNeon.value.copy(GLASSU.uNeon.value);
   const r = rng(1234 + palIdx * 99);
   segments = [];
   for (let i = 0; i < TIER.segs; i++) { const s = buildSegment(PAL, r, i); world.add(s); segments.push(s); }
@@ -1090,11 +1164,11 @@ function navFocus(dir) {
 
 // ---------- graphics selector, auto-tune, weapon, versions ----------
 function setGfx(next) {
-  if (next === 'auto') { localStorage.removeItem(GKEY); localStorage.setItem(AKEY, '1'); } else localStorage.setItem(GKEY, next);
+  if (next === 'auto') { localStorage.removeItem(GKEY); localStorage.removeItem('pulserail.autodown'); localStorage.setItem(AKEY, '1'); } else localStorage.setItem(GKEY, next);
   const q = new URLSearchParams(location.search); q.delete('gfx'); q.delete('autotune'); const qs = q.toString();
   location.href = location.pathname + (qs ? '?' + qs.replace(/=(&|$)/g, '$1') : '');
 }
-const GFX_OPTS = [['tv', 'Low'], ['phone', 'Medium'], ['pc', 'High']], TIER_NAME = { tv: 'Low', phone: 'Medium', pc: 'High' };
+const GFX_OPTS = [['tv', 'Lite'], ['phone', 'Low'], ['pc', 'Medium'], ['ultra', 'High'], ['max', 'Ultra']], TIER_NAME = { tv: 'Lite', phone: 'Low', pc: 'Medium', ultra: 'High', max: 'Ultra' };
 function segBtn(seg, label, on, fn, data) { const b = document.createElement('button'); b.textContent = label; if (on) b.className = 'on'; if (data) b.dataset.w = data;
   b.onclick = e => { e.stopPropagation(); SFX.click(); fn(b); }; seg.appendChild(b); return b; }
 document.querySelectorAll('.gfxSeg').forEach(seg => { segBtn(seg, 'Auto' + (!STORED ? ' (' + TIER_NAME[PROFILE] + ')' : ''), !STORED, () => setGfx('auto')); GFX_OPTS.forEach(o => segBtn(seg, o[1], STORED === o[0], () => setGfx(o[0]))); });
@@ -1524,6 +1598,29 @@ function testHit(k, msg) {
 }
 
 // ---------- resize ----------
+// v15 Ultra (from Kids v17): scene -> MSAA target, bright parts -> quarter-size blur (bloom), then grade + vignette
+let PP = null;
+function ppMat(frag, uni) { return new THREE.ShaderMaterial({ uniforms: uni, depthTest: false, depthWrite: false,
+  vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: frag }); }
+function postRender() {
+  const sz = R.getDrawingBufferSize(new THREE.Vector2()), w = Math.max(2, sz.x), h = Math.max(2, sz.y);
+  if (!PP) { const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; const sc2 = new THREE.Scene(); sc2.add(quad);
+    PP = { quad, sc2, oc: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), w: 0, h: 0,
+      rt: new THREE.WebGLRenderTarget(2, 2, { samples: 4 }), a: new THREE.WebGLRenderTarget(2, 2), b: new THREE.WebGLRenderTarget(2, 2) };
+    PP.bright = ppMat('uniform sampler2D tD; varying vec2 vU; void main() { vec3 c = texture2D(tD, vU).rgb; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(0.5, 1.0, l), 1.0); }', { tD: { value: null } });
+    PP.blur = ppMat('uniform sampler2D tD; uniform vec2 uDir; varying vec2 vU; void main() { vec3 c = texture2D(tD, vU).rgb * 0.227;\n' +
+      ' c += (texture2D(tD, vU + uDir * 1.385).rgb + texture2D(tD, vU - uDir * 1.385).rgb) * 0.316; c += (texture2D(tD, vU + uDir * 3.231).rgb + texture2D(tD, vU - uDir * 3.231).rgb) * 0.07; gl_FragColor = vec4(c, 1.0); }', { tD: { value: null }, uDir: { value: new THREE.Vector2() } });
+    PP.comp = ppMat('uniform sampler2D tD; uniform sampler2D tB; varying vec2 vU; void main() { vec3 c = texture2D(tD, vU).rgb + texture2D(tB, vU).rgb * 0.75;\n' +
+      ' float l = dot(c, vec3(0.299, 0.587, 0.114)); c = mix(vec3(l), c, 1.12); c = c * vec3(1.02, 0.99, 1.04);\n' +
+      ' vec2 d = vU - 0.5; c *= 1.0 - dot(d, d) * 0.55; gl_FragColor = vec4(c, 1.0);\n#include <colorspace_fragment>\n}', { tD: { value: null }, tB: { value: null } }); }
+  if (PP.w !== w || PP.h !== h) { PP.w = w; PP.h = h; PP.rt.setSize(w, h); PP.a.setSize(w >> 2, h >> 2); PP.b.setSize(w >> 2, h >> 2); }
+  const pass = (m, tgt) => { PP.quad.material = m; R.setRenderTarget(tgt); R.render(PP.sc2, PP.oc); };
+  R.setRenderTarget(PP.rt); R.render(scene, cam);
+  PP.bright.uniforms.tD.value = PP.rt.texture; pass(PP.bright, PP.a);
+  PP.blur.uniforms.tD.value = PP.a.texture; PP.blur.uniforms.uDir.value.set(1 / (w >> 2), 0); pass(PP.blur, PP.b);
+  PP.blur.uniforms.tD.value = PP.b.texture; PP.blur.uniforms.uDir.value.set(0, 1 / (h >> 2)); pass(PP.blur, PP.a);
+  PP.comp.uniforms.tD.value = PP.rt.texture; PP.comp.uniforms.tB.value = PP.a.texture; pass(PP.comp, null);
+}
 function fit() {
   const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h;
   cam.fov = w >= h ? 62 : Math.min(88, 2 * Math.atan(Math.tan(32 * Math.PI / 180) / cam.aspect) * 180 / Math.PI);
@@ -1662,7 +1759,8 @@ function frame(now) {
   }
   const tD = performance.now(), gq = gpuBegin();
   rdOn = dbgOn || !!rec; if (rdOn) RD.fill(0);
-  if (probe && probe.empty) R.clear(); else R.render(scene, cam);
+  if (TIER.glass) glassMat.uniforms.uTime.value = now / 1000;
+  if (probe && probe.empty) R.clear(); else if (TIER.post && !probe) postRender(); else R.render(scene, cam);
   gpuEnd(gq); const tE = performance.now();
   if (rec) recTick(dtRaw, tB - tA, tC - tB, tD - tC, tE - tD);
   if (BENCH && rec && state === 'play') benchTick();
@@ -1699,6 +1797,7 @@ if (QS.has('bench')) setTimeout(() => {
 buildWorld(0); buildEnemyGeos(PAL); applyPalMats(); warmShaders(); renderSongs(); ctlLabel(); hintText(); showOnly('title');
 setWeapon(weapon); setLevel(0); if (QS.has('debug') || localStorage.getItem(DKEY) === '1') setDebug(true);
 requestAnimationFrame(frame);
+requestAnimationFrame(() => { const b = $('boot'); if (b) b.remove(); });   // v15: the city is built, drop the loading screen
 window.__pr = { get state() { return state; }, stats, startSong, fire, setAim: setAimPx, get beat() { return songBeat(); }, get profile() { return PROFILE; },
   get live() { return live.length; }, openQr, benchBegin, get bench() { return { on: BENCH, stage: benchStage, label: benchLabel }; }, detailUrl, get qrOpen() { return qrOpen; }, qrUrl, setRec, get rec() { return rec; }, logQueue, setWeapon, setKids, get kids() { return KIDS; }, setDebug, startProbe, setAutoTune, setLevel, get q() { return Q; }, get probe() { return probe; }, get probeRes() { return probeRes; }, get weapon() { return weapon; }, census: () => census(), info: () => R.info.render, get bullets() { return bullets.length; }, get chartLeft() { return chart.length; }, songs: SONGS, end: () => { if (run) { run.t0 -= 1e4; } } };
 // Toybox home button (same as Pulse Rail Kids): back to the Toybox hub
