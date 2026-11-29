@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate Pulse Rail Kids song music with ACE-Step 1.5 (turbo) on the local ComfyUI (:8188).
 
-python3 gen.py [song-id ...] [--seeds N]   -> writes out/<id>-s<seed>.flac
+python3 gen.py [song-id ...|adult|kids] [--seeds N]   -> writes out/<id>-s<seed>.flac
 Each song is generated at the game's exact BPM so the Boppers stay on the beat; pick.py then finds the beat
 offset in the file and encodes the chosen take to pulserail-kids/music/<id>.mp3.
 """
@@ -22,6 +22,16 @@ SONGS = {
     'rainbow': dict(bpm=112, key='F major', secs=64, tags=(
         "upbeat kids electro pop, space adventure, sparkly synth arpeggios, chiptune melody, warm synth bass, "
         "punchy drums, claps, energetic, joyful, bright, instrumental, four on the floor")),
+    # grown-up Pulse Rail (pulserail/play.html): ~86 s songs + ending, so 94 s takes
+    'overpass': dict(game='adult', bpm=112, key='A minor', secs=94, tags=(
+        "synthwave, retrowave, 80s, driving night drive, analog synth bass, gated reverb drums, shimmering arpeggios, "
+        "lush pads, neon, cinematic, instrumental, steady four on the floor beat")),
+    'pursuit': dict(game='adult', bpm=124, key='E minor', secs=94, tags=(
+        "darksynth, electro, chase music, pulsing sawtooth bass, punchy drum machine, clap on 2 and 4, aggressive arpeggiator, "
+        "tense, energetic, instrumental, steady four on the floor beat")),
+    'redline': dict(game='adult', bpm=132, key='D minor', secs=92, tags=(
+        "high energy cyberpunk electro, outrun, hard hitting kick drum, driving bassline, screaming synth lead, fast arpeggios, "
+        "big drops, intense, instrumental, steady four on the floor beat")),
 }
 LYRICS = '[Intro]\n[Instrumental]\n\n[Verse]\n[Instrumental]\n\n[Chorus]\n[Instrumental]\n\n[Verse]\n[Instrumental]\n\n[Chorus]\n[Instrumental]\n\n[Outro]\n[Instrumental]'
 
@@ -78,7 +88,8 @@ if __name__ == '__main__':
     n = 3
     if '--seeds' in args:
         i = args.index('--seeds'); n = int(args[i + 1]); del args[i:i + 2]
-    for sid in args or list(SONGS):
+    groups = {'kids': [k for k, v in SONGS.items() if v.get('game', 'kids') == 'kids'], 'adult': [k for k, v in SONGS.items() if v.get('game') == 'adult']}
+    for sid in [x for a in (args or ['kids']) for x in groups.get(a, [a])]:
         for k in range(n):
             seed = 1000 + 37 * k + len(sid)
             if (OUT_DIR / f'{sid}-s{seed}.flac').exists(): continue

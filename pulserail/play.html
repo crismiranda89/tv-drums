@@ -34,7 +34,7 @@
   #shield b.off{background:rgba(255,255,255,.12);box-shadow:none}
   #pauseBtn{position:absolute;left:14px;bottom:14px;width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.25);
     background:rgba(0,0,0,.35);pointer-events:auto;font-weight:900;font-size:15px}
-  #dmg{position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:3;opacity:0;will-change:opacity;
+  #dmg{position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:3;opacity:0;display:none;
     background:radial-gradient(ellipse at center,rgba(255,0,60,0) 45%,rgba(255,0,60,.55) 100%)}
   .pop{position:fixed;left:0;top:0;z-index:5;pointer-events:none;will-change:transform,opacity;font-weight:900;font-style:italic;font-size:22px;white-space:nowrap;
     text-shadow:0 0 10px rgba(0,0,0,.8)}
@@ -46,7 +46,7 @@
   .tvua #qrBox .qrT{font-size:24px}.tvua #qrBox .qrK{font-size:18px}
   #qrBox .qrs{display:flex;justify-content:center;align-items:flex-start}#qrBox .qrs>div{margin:0 14px}#qrBox .qrL{font-weight:800;font-size:16px;margin:4px 0 6px}
   .tvua #qrBox .qrL{font-size:22px}
-  .probeNoDom #hud,.probeNoDom #reticle,.probeNoDom #lock,.probeNoDom .pop,.probeNoDom #fps,.probeNoDom #recChip,.probeNoDom #missed,.probeNoDom #flash{display:none!important}
+  .probeNoDom #hud,.probeNoDom #reticle,.probeNoDom #lock,.probeNoDom .pop,.probeNoDom #fps,.probeNoDom #recChip,.probeNoDom #missed,.probeNoDom #flash,.probeNoDom #dmg{display:none!important}
   #benchBox{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:21;background:#0b0b14;border:2px solid rgba(255,255,255,.3);border-radius:14px;padding:20px 26px;text-align:center;color:#fff;font-weight:800}#benchBox .btn{margin-top:14px}
   #qrBox .qrS{font-weight:800;font-size:15px;margin:2px 0 8px}#qrBox .qrS.ok{color:#6dffb0}#qrBox .qrS.bad{color:#ffb36e}.tvua #qrBox .qrS{font-size:20px}
   #fps{position:fixed;right:10px;bottom:10px;z-index:9;font:13px ui-monospace,Menlo,monospace;color:rgba(225,225,235,.85);
@@ -105,7 +105,7 @@
   #meter{width:150px;height:5px;margin:6px auto 0;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
   #meter i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--b),var(--a));transform-origin:0 0;transform:scaleX(0)}
   #prog i{transform-origin:0 0;width:100%!important;transform:scaleX(0)}
-  #flash{position:fixed;left:0;top:0;right:0;bottom:0;background:#fff;opacity:0;pointer-events:none;z-index:3;will-change:opacity}
+  #flash{position:fixed;left:0;top:0;right:0;bottom:0;background:#fff;opacity:0;pointer-events:none;z-index:3;display:none}
   #missed{position:fixed;top:40%;font-weight:900;font-style:italic;letter-spacing:.2em;color:#ff5a7a;opacity:0;pointer-events:none;z-index:5;font-size:16px}
   #audioMsg{position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:9;padding:16px 26px;border-radius:14px;background:rgba(0,0,0,.8);font-weight:800}
   .offRow{margin-top:14px;font-size:15px;color:var(--dim)}.offRow b{color:#fff}
@@ -121,6 +121,7 @@
   #dbg .verdict{font-size:1.15em;margin-top:4px;padding:5px 7px;border-radius:5px;background:rgba(255,255,255,.08);font-weight:700;white-space:normal}
   #wpnBadge{position:absolute;top:18px;right:18px;font-size:12px;font-weight:900;letter-spacing:.2em;color:#fff;background:rgba(0,0,0,.45);padding:4px 9px;border-radius:10px}
   .tvua #wpnBadge{top:4vh;right:3.5vw;font-size:16px}
+  #getReady{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;padding:18px 34px;border-radius:22px;background:rgba(60,30,140,.85);color:#fff;font-weight:900;font-size:30px;letter-spacing:.04em;pointer-events:none}
   #vers{margin-top:12px;font-size:12px;letter-spacing:.15em;color:var(--dim);font-weight:700}
   #vers a{color:var(--dim);text-decoration:none;margin:0 5px;padding:3px 7px;border-radius:8px;border:1px solid rgba(255,255,255,.15)}
   #vers a.cur{color:#fff;border-color:#fff}#vers a:focus{outline:2px solid #fff}
@@ -160,6 +161,7 @@
   <div class="gfxRow">Weapon <div class="seg wpnSeg"></div> Kids mode <div class="seg kidSeg"></div></div>
   <div class="gfxRow">Record plays <div class="seg recSeg"></div><span class="recInfo"></span> <button class="btn qrBtn hidden">Send log by phone</button> <button class="btn" id="benchBtn">Benchmark</button></div>
   <div class="gfxRow">Graphics <div class="seg gfxSeg"></div> Auto-tune <div class="seg autoSeg"></div> Debug <div class="seg dbgSeg"></div><span class="live"></span></div>
+  <div class="gfxRow">Music <div class="seg musSeg"></div> Measure while playing <div class="seg amSeg"></div></div>
   <div class="hint" id="hint"></div>
   <div id="vers"></div>
   <button class="corner cl homeBtn" aria-label="Toybox">⌂ Toybox</button>
@@ -174,6 +176,7 @@
   <div class="gfxRow">Weapon <div class="seg wpnSeg"></div> Kids mode <div class="seg kidSeg"></div></div>
   <div class="gfxRow">Record plays <div class="seg recSeg"></div><span class="recInfo"></span> <button class="btn qrBtn hidden">Send log by phone</button></div>
   <div class="gfxRow">Graphics <div class="seg gfxSeg"></div> Auto-tune <div class="seg autoSeg"></div> Debug <div class="seg dbgSeg"></div><span class="live"></span></div>
+  <div class="gfxRow">Music <div class="seg musSeg"></div> Measure while playing <div class="seg amSeg"></div></div>
   <button class="corner cl homeBtn" aria-label="Toybox">⌂ Toybox</button>
 </div>
 <div id="results" class="ov hidden">
@@ -226,7 +229,7 @@ if (TVUA) document.documentElement.classList.add('tvua');
 const R = new THREE.WebGLRenderer({ canvas, antialias: TIER.aa, powerPreference: PROFILE === 'pc' ? 'high-performance' : 'default' });
 R.setPixelRatio(Math.min(window.devicePixelRatio || 1, TIER.pr));
 R.outputColorSpace = THREE.SRGBColorSpace;
-const VERSION = 13;   // v13: Toybox home button on the menus
+const VERSION = 14;   // v14: recorded music per song (New/Classic) + kids-style play logs (edition 'adult', auto Measure off) + idle flash/damage layers hidden
 // ---------- live quality knobs + Auto-tune ----------
 // Auto-tune (on by default, can be switched off) walks down a ladder, cheapest-looking loss first,
 // and climbs back when frames are fast again. Off = the chosen quality stays fixed.
@@ -741,6 +744,20 @@ const SONGS = [
     prog: [[0, 'm'], [0, 'm'], [5, 'm'], [7, 'M'], [8, 'M'], [10, 'M'], [7, 'M'], [7, 'M']], arp: [0, 1, 2, 3, 4, 3, 2, 1, 0, 2, 4, 5, 4, 2, 1, 2],
     order: 'IVVVVBDDDDDVVVBDDDDDDOO' },
 ];
+// v14: recorded-style music per song (ACE-Step 1.5, stretched to the exact BPM; off = first downbeat in the file, s).
+// tools/kids-music/pick.py writes these numbers (pulserail/music/tracks.json). Music "Classic" keeps the old built-in synth.
+const TRACKS = { overpass: { file: 'music/overpass.mp3', off: 1.088 }, pursuit: { file: 'music/pursuit.mp3', off: 0.54 }, redline: { file: 'music/redline.mp3', off: 0.236 } };
+const MUSKEY = 'pulserail.music.adult'; let MUSIC = localStorage.getItem(MUSKEY) || 'new';
+const trackBytes = {};   // fetched on load so a song starts without waiting for the network
+function fetchTracks() { for (const id in TRACKS) if (!trackBytes[id]) trackBytes[id] = fetch(TRACKS[id].file).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null); }
+if (MUSIC === 'new') fetchTracks();
+async function trackBuf(sg) {   // decoded once per song, kept for replays
+  const T = TRACKS[sg.id]; if (!T || MUSIC !== 'new') return null;
+  if (T.buf) return T.buf; fetchTracks();
+  const bytes = await trackBytes[sg.id]; if (!bytes) return null;
+  try { T.buf = await new Promise((ok, no) => ac.decodeAudioData(bytes.slice(0), ok, no)); } catch (e) { recEvent && recEvent('track decode failed ' + sg.id); return null; }
+  return T.buf;
+}
 function chordAt(sg, bar) { const ch = sg.prog[bar % sg.prog.length]; const root = sg.key + ch[0], third = ch[1] === 'm' ? 3 : 4; return { root, tones: [0, third, 7, 12, 12 + third, 19].map(x => root + x) }; }
 
 // ---------- chart: when and where enemies appear, and when they shoot ----------
@@ -783,24 +800,36 @@ function judge() {
 }
 const JMUL = { perfect: 1.5, good: 1.2, off: 1 }, JTXT = { perfect: 'PERFECT', good: 'GOOD', off: '' }, JCOL = { perfect: '#ffe36e', good: '#7ff3ff', off: '#fff' };
 
-function startSong(i) {
+let songLoading = false;
+function startSong(i) {   // v14: decode the song's track first (a 'Getting ready' card while it decodes)
+  if (songLoading) return;
   initAudio(); if (ac.state === 'suspended') ac.resume();
   if (run) stopRun();
+  const T = TRACKS[SONGS[i].id];
+  if (MUSIC === 'new' && T && !T.buf && !T.failed) { songLoading = true; $('getReady').classList.remove('hidden');
+    trackBuf(SONGS[i]).then(b => { if (!b) T.failed = true; songLoading = false; $('getReady').classList.add('hidden'); startSong(i); }); return; }
+  startSongNow(i);
+}
+function startSongNow(i) {
   song = SONGS[i]; song.idx = i;
   if (REC) setTimeout(recStart, 0);
   buildWorld(song.pal); buildEnemyGeos(PAL); applyPalMats(); warmShaders();
   chart = makeChart(song); live.forEach(e => scene.remove(e.g)); live = []; bullets.forEach(b => scene.remove(b.g)); bullets = [];
   resetStats(); stats.total = chart.length;
   musicBus.gain.cancelScheduledValues(ac.currentTime); musicBus.gain.setValueAtTime(0.8, ac.currentTime);
-  run = Object.assign(makeRun(spb()), { t0: ac.currentTime + 0.35, step: 0, totalBars: song.order.length * 2, endDone: false });
+  last = performance.now();   // the world build is not a play frame
+  const T = MUSIC === 'new' && TRACKS[song.id], buf = T && T.buf, lead = 0.35 + (buf ? T.off : 0);
+  run = Object.assign(makeRun(spb()), { t0: ac.currentTime + lead, step: 0, totalBars: song.order.length * 2, endDone: false });
   run.nextT = run.t0;
-  cam.position.set(0, 1.7, 0.35 / spb() * U); placeSegments(cam.position.z);
+  if (buf) { const src = ac.createBufferSource(); src.buffer = buf; run.trackGain = gainTo(run.bus, 0.85); src.connect(run.trackGain); src.start(run.t0 - T.off); run.src = src; }
+  cam.position.set(0, 1.7, lead / spb() * U); placeSegments(cam.position.z);
   showOnly(null); $('hud').classList.remove('hidden'); state = 'play'; updateHud(); updateAimMode();
   if (ctl === 'pistol' && localStorage.getItem('pulserail.cal') === null && !AUTOPLAY) startCalib(true);
 }
 function stopRun() {
   if (rec) recStop('left the song');
   if (!run) return; const r = run; run = null;
+  if (r.src) try { r.src.stop(ac.currentTime + 0.1); } catch (e) {}
   try { r.bus.gain.setValueAtTime(r.bus.gain.value, ac.currentTime); r.bus.gain.linearRampToValueAtTime(0, ac.currentTime + 0.08); setTimeout(() => r.bus.disconnect(), 300); } catch (e) {}
 }
 function sched() {
@@ -812,6 +841,7 @@ function sched() {
 setInterval(sched, 40);
 function scheduleStep(s, t) {
   const sg = song, bar = s >> 4, st = s & 15, b = spb();
+  if (run.src) { if (s === run.totalBars * 16) { const g = run.trackGain.gain; g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + b * 3); } return; }   // recorded track: fade out at the end
   if (bar >= run.totalBars) { const c = chordAt(sg, 0); I.crash(run, t, 0.9); I.kick(run, t, 1); I.pad(run, t, c.tones.slice(0, 3), b * 6, 0.09); I.bass(run, t, c.root - 12, b * 4, 0.4); I.lead(run, t, c.root + 12, b * 2, 0.15); return; }
   const sec = sg.order[bar >> 1], half = bar & 1, P = SEC[sec], c = chordAt(sg, bar);
   const prev = bar >= 2 ? sg.order[(bar >> 1) - 1] : '';
@@ -1193,8 +1223,9 @@ function dbgUpdate(dt) {
 // ---------- play recorder (v8): the game logs its own performance and sends it to Jarvis, no photos needed ----------
 // Record plays = On: every song is logged (1 sample per second + one automatic Measure on the first recorded song),
 // kept on this device (localStorage) and sent to Jarvis at the end of the song.
-const RKEY = 'pulserail.rec11', LKEY = 'pulserail.logq';
-const LOG_URL = /^192\.168\.68\.200(:8444)?$/.test(location.host) ? '/api/pulserail/log' : 'https://192.168.68.200:8444/api/pulserail/log';
+const RKEY = 'pulserail.rec11', LKEY = 'pulserail.logq', AMKEY = 'pulserail.autoMeasure';
+let AUTO_MEASURE = localStorage.getItem(AMKEY) === '1';   // v14: Off by default (it hides parts of the picture for a while), the Benchmark still measures
+const LOG_URL = /github\.io$/.test(location.hostname) || location.protocol === 'file:' ? 'https://192.168.68.200:8444/api/pulserail/log' : '/api/pulserail/log';   // v14: any Jarvis address (LAN IP, Tailscale) posts to itself
 let REC = QS.has('rec') ? QS.get('rec') !== '0' : localStorage.getItem(RKEY) !== '0';   // test builds: on unless switched off
 { const q0 = (() => { try { return JSON.parse(localStorage.getItem(LKEY) || '[]'); } catch (e) { return []; } })(), keep = q0.filter(r => r && r.version === VERSION);
   if (keep.length !== q0.length) localStorage.setItem(LKEY, JSON.stringify(keep)); }   // old versions' logs were re-sent again and again
@@ -1210,9 +1241,9 @@ function setRec(on) {
 function recInfo() { const q = logQueue(); document.querySelectorAll('.qrBtn').forEach(b => b.classList.toggle('hidden', !q.length)); document.querySelectorAll('.recInfo').forEach(x => { x.textContent = (REC ? ' logs go to Jarvis' : '') + (q.length ? ' · ' + q.length + ' waiting' : ''); }); }
 function logQueue() { try { return JSON.parse(localStorage.getItem(LKEY) || '[]'); } catch (e) { return []; } }
 function recStart() {
-  rec = { game: 'pulserail', version: VERSION, started: new Date().toISOString(), url: location.href.split('#')[0],
+  rec = { game: 'pulserail', edition: 'adult', version: VERSION, started: new Date().toISOString(), url: location.href.split('#')[0],
     device: { ua: UA, gpu: GPU, profile: PROFILE, stored: STORED || 'auto', tier: TIER, screen: innerWidth + 'x' + innerHeight, dpr: window.devicePixelRatio || 1, timerQuery: !!TQ },
-    settings: { autoTune, kids: KIDS, weapon, song: song ? song.name || song.idx : null, debug: dbgOn },
+    settings: { autoTune, kids: KIDS, weapon, song: song ? song.name || song.idx : null, debug: dbgOn, music: MUSIC },
     t0: performance.now(), samples: [], probes: [], events: [], frames: [] };
   Object.assign(RA, { n: 0, dt: [], lg: 0, fx: 0, am: 0, rd: 0, gpu: 0, gn: 0, calls: 0, tris: 0, t: 0 });
   recChip('● REC', 0);
@@ -1220,11 +1251,11 @@ function recStart() {
 function recEvent(what) { if (rec) rec.events.push({ t: +((performance.now() - rec.t0) / 1000).toFixed(1), what }); }
 function recTick(dtRaw, lg, fx, am, rd) {
   // per-frame row (0.1 ms units, so 60 fps = 167): frame time, game logic, fx, aim, render submit, draw calls, GPU (-1 = no timer)
-  if (rec.frames.length < 1500) { const q = x => Math.round(x * 10); rec.frames.push([q(dtRaw * 1000), q(lg), q(fx), q(am), q(rd), R.info.render.calls, TQ && gpuMs >= 0 ? q(gpuMs) : -1]); }
+  if (rec.frames.length < 7200) { const q = x => Math.round(x * 10); rec.frames.push([q(dtRaw * 1000), q(lg), q(fx), q(am), q(rd), R.info.render.calls, TQ && gpuMs >= 0 ? q(gpuMs) : -1]); }
   RA.n++; RA.dt.push(dtRaw * 1000); RA.lg += lg; RA.fx += fx; RA.am += am; RA.rd += rd;
   if (TQ && gpuMs >= 0) { RA.gpu += gpuMs; RA.gn++; } RA.calls += R.info.render.calls; RA.tris += R.info.render.triangles;
   const t = (performance.now() - rec.t0) / 1000;
-  if (!recMeasured && !probe && t > 20 && state === 'play') { recMeasured = true; recEvent('measure start'); startProbe(true); }
+  if (AUTO_MEASURE && !BENCH && !recMeasured && !probe && t > 20 && state === 'play') { recMeasured = true; recEvent('measure start'); startProbe(true); }
   if (t - RA.t < 1) return;
   const d = RA.dt.sort((a, b) => a - b), n = RA.n, avg = d.reduce((a, b) => a + b, 0) / n, r1 = x => Math.round(x * 10) / 10;
   const sec = run && song ? song.order[Math.max(0, Math.floor(songBeat() / 8)) % song.order.length] : '';
@@ -1245,7 +1276,7 @@ function benchBegin() {
 }
 function benchTick() {
   const t = (performance.now() - rec.t0) / 1000, ws = Object.keys(WPN), lv = BENCH_LV.length;
-  if (benchStage === 0 && t >= 8) { benchStage = 1; rec.frames = []; recEvent('bench L0 (detail from here)'); benchLabel = 'steady'; }
+  if (benchStage === 0 && t >= 8) { benchStage = 1; rec.frames = []; rec.ft0 = t; recEvent('bench L0 (detail from here)'); benchLabel = 'steady'; }
   else if (benchStage === 1 && t >= 12 && !recMeasured) { recMeasured = true; recEvent('measure start'); startProbe(true); benchLabel = 'measuring'; }
   else if (benchStage === 1 && recMeasured && !probe) { benchStage = 2; benchT = t; setLevel(BENCH_LV[0]); recEvent('bench L' + BENCH_LV[0]); benchLabel = 'L' + BENCH_LV[0]; }
   else if (benchStage === 1 && probe) benchLabel = 'measuring';
@@ -1320,29 +1351,34 @@ function digest(r, B) {
 }
 // QR 2 (v10): as many single frames as fit in one QR (version 40, ~2.9 KB), from the start of the recording.
 const QR_MAX = 2900;
-function detailPayload(r, n) {
-  const fr = (r.frames || []).slice(0, n), c = r.samples[0] || {};
-  let secs = 0; for (const f of fr) secs += f[0]; secs = Math.round(secs / 1000) / 10;
+function detailPayload(r, n, s0) {
+  s0 = s0 || 0; const F = r.frames || [], fr = F.slice(s0, s0 + n);
+  let secs = 0, t0 = 0; for (const f of fr) secs += f[0]; secs = Math.round(secs / 1000) / 10;
+  for (let i = 0; i < s0; i++) t0 += F[i][0]; t0 = Math.round(t0 / 1000 + (r.ft0 || 0) * 10) / 10;   // seconds since the log started
+  let c = r.samples[0] || {}; for (const x of r.samples) if (Math.abs(x.t - t0) < Math.abs((c.t || 0) - t0)) c = x;
   return { g: 'prd', v: r.version, at: r.started, why: r.why,
     d: { ua: r.device.ua, gpu: r.device.gpu, p: r.device.profile, ti: r.device.tier, sc: r.device.screen, dpr: r.device.dpr, tq: r.device.timerQuery ? 1 : 0 },
     s: { w: r.settings.weapon, song: r.settings.song, at: r.settings.autoTune ? 1 : 0 },
     c: { lvl: c.lvl, pr: c.pr, cv: c.canvas, tris: c.tris, ld: c.layerDraws },
-    nf: (r.frames || []).length, secs,
-    ev: (r.events || []).filter(e => e.t <= secs + 0.05).map(e => [e.t, e.what]),
+    nf: F.length, secs, t0, f0: s0,
+    ev: (r.events || []).filter(e => e.t >= t0 - 0.05 && e.t <= t0 + secs + 0.05).map(e => [e.t, e.what]),
     fe: 36 };
 }
 // frames travel as plain text after the header (no base64): numbers in base 36, draw calls only when they change
-function detailFrames(r, n) {
-  let calls = -1;
-  return (r.frames || []).slice(0, n).map(x => { const a = [x[0], x[1], x[2], x[3], x[4]].map(v => v.toString(36));
+function detailFrames(r, n, s0) {
+  let calls = -1; s0 = s0 || 0;
+  return (r.frames || []).slice(s0, s0 + n).map(x => { const a = [x[0], x[1], x[2], x[3], x[4]].map(v => v.toString(36));
     a.push(x[5] !== calls ? x[5].toString(36) : ''); calls = x[5]; if (x[6] >= 0) a.push(x[6].toString(36));
     while (a.length > 5 && a[a.length - 1] === '') a.pop(); return a.join(','); }).join(';');
 }
-function detailUrl(r) {
-  const mk = n => JARVIS + '/static/pulserail-log.html#' + b64url(JSON.stringify(detailPayload(r, n))) + '~' + detailFrames(r, n);
-  let lo = 0, hi = (r.frames || []).length;
-  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (mk(m).length <= QR_MAX) lo = m; else hi = m - 1; }
-  return { url: mk(lo), frames: lo, secs: detailPayload(r, lo).secs, of: lo === (r.frames || []).length };
+function detailUrl(r) {   // v8: the slowest stretch after the first 5 s (the owner's problems came around minute one)
+  const F = r.frames || [], mk = (n, s0) => JARVIS + '/static/pulserail-log.html#' + b64url(JSON.stringify(detailPayload(r, n, s0))) + '~' + detailFrames(r, n, s0);
+  const fit = s0 => { let lo = 0, hi = F.length - s0; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (mk(m, s0).length <= QR_MAX) lo = m; else hi = m - 1; } return lo; };
+  const n0 = fit(0); let s0 = 0;
+  if (F.length > n0) { let skip = 0, acc = 0; while (skip < F.length && acc < 50000) acc += F[skip++][0];
+    let sum = 0, best = -1; for (let i = skip; i < F.length; i++) { sum += F[i][0]; if (i - skip >= n0) sum -= F[i - n0][0]; if (i - skip >= n0 - 1 && sum > best) { best = sum; s0 = i - n0 + 1; } } }
+  const n = fit(s0), p = detailPayload(r, n, s0);
+  return { url: mk(n, s0), frames: n, secs: p.secs, t0: p.t0, of: n === F.length };
 }
 function b64url(str) { return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 function qrUrl(r) {
@@ -1365,7 +1401,7 @@ function drawQr() {
   const q = logQueue(); if (!q.length) { closeQr(); return; } qrI = (qrI + q.length) % q.length;
   const r = q[qrI], dt = detailUrl(r), box = Math.min(innerHeight * 0.66, innerWidth * 0.42);
   qrDraw($('qrCv'), qrUrl(r), box * 0.75); qrDraw($('qrCv2'), dt.url, box);
-  $('qrL2').textContent = '2 · Detail: ' + dt.frames + ' frames, first ' + dt.secs + ' s' + (dt.of ? ' (all)' : '');
+  $('qrL2').textContent = '2 · Detail: ' + dt.frames + ' frames, ' + (dt.t0 ? 'slowest stretch ' + dt.t0 + '–' + Math.round((dt.t0 + dt.secs) * 10) / 10 + ' s' : 'first ' + dt.secs + ' s') + (dt.of ? ' (all)' : '');
   const sm = r.summary || {};
   $('qrN').textContent = (qrI + 1) + ' / ' + q.length;
   $('qrK').textContent = (typeof r.version === 'number' ? 'v' : '') + r.version + ' · ' + ((r.settings && r.settings.song) || '') + ' · ' + (r.started ? new Date(r.started).toLocaleString().slice(0, 17) : '') + ' · ' + (sm.fps || '?') + ' fps · ' + (sm.secs || 0) + ' s' + (r.why === 'bench' ? ' · benchmark' : '') + ' · phone on the home Wi-Fi';
@@ -1382,6 +1418,11 @@ $('qrNext').onclick = e => { e.stopPropagation(); qrI++; drawQr(); };
 $('qrClose').onclick = e => { e.stopPropagation(); closeQr(); };
 document.querySelectorAll('.qrBtn').forEach(b => { b.onclick = e => { e.stopPropagation(); openQr(); }; });
 document.querySelectorAll('.recSeg').forEach(seg => { segBtn(seg, 'On', REC, () => setRec(true)); segBtn(seg, 'Off', !REC, () => setRec(false)); });
+document.querySelectorAll('.amSeg').forEach(seg => { const set = v => { AUTO_MEASURE = v; localStorage.setItem(AMKEY, v ? '1' : '0'); recEvent('auto measure ' + v); seg.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', (i === 0) === v)); };
+  segBtn(seg, 'On', AUTO_MEASURE, () => set(true)); segBtn(seg, 'Off', !AUTO_MEASURE, () => set(false)); });
+function setMusic(m) { MUSIC = m; localStorage.setItem(MUSKEY, m); if (m === 'new') fetchTracks();
+  document.querySelectorAll('.musSeg button').forEach((b, i) => b.classList.toggle('on', (i === 0) === (m === 'new'))); recEvent('music ' + m); }
+document.querySelectorAll('.musSeg').forEach(seg => { segBtn(seg, 'New', MUSIC === 'new', () => setMusic('new')); segBtn(seg, 'Classic', MUSIC !== 'new', () => setMusic('classic')); });
 recInfo(); if (logQueue().length) setTimeout(sendLogs, 3000);
 // Measure: switch each layer off for ~1 s and compare the frame time with the layers on
 let probeRes = null;
@@ -1591,8 +1632,8 @@ function frame(now) {
   for (const r of rings) if (r.life > 0) { r.life -= dt; const k = 1 - r.life / 0.35; r.spr.scale.setScalar(r.size * (0.3 + k)); r.spr.material.opacity = 1 - k; if (r.life <= 0) r.spr.visible = false; }
   for (const b of bursts) if (b.life > 0) { b.life -= dt; const k = Math.max(0, b.life / b.max); b.spr.scale.setScalar(b.size * (1.4 - k * 0.4)); b.spr.material.opacity = k; if (b.life <= 0) b.spr.visible = false; }
   updTracers(dt);
-  if (dmgFlash > 0 || dmgShown) { dmgFlash = Math.max(0, dmgFlash - dt * 2.2); $('dmg').style.opacity = dmgFlash; dmgShown = dmgFlash > 0; }
-  if (flashA > 0 || flashShown) { flashA = Math.max(0, flashA - dt * 2); $('flash').style.opacity = flashA; flashShown = flashA > 0; }
+  if (dmgFlash > 0 || dmgShown) { dmgFlash = Math.max(0, dmgFlash - dt * 2.2); $('dmg').style.opacity = dmgFlash; dmgShown = dmgFlash > 0; $('dmg').style.display = dmgShown ? 'block' : 'none'; }   // v14: idle full-screen layers cost ~16 ms/frame on the TV
+  if (flashA > 0 || flashShown) { flashA = Math.max(0, flashA - dt * 2); $('flash').style.opacity = flashA; flashShown = flashA > 0; $('flash').style.display = flashShown ? 'block' : 'none'; }
   if (missT > 0) { missT -= dt; $('missed').style.opacity = Math.min(1, missT * 2.5); if (missT <= 0) $('missed').style.opacity = 0; }
   for (const p of pops) if (p.life > 0) { p.life -= dt; const k = p.life / 0.8; p.el.style.opacity = Math.min(1, k * 2.5);
     p.el.style.transform = 'translate(' + (p.x - 40) + 'px,' + (p.y - (1 - k) * 40) + 'px) scale(' + (0.8 + Math.min(0.4, (1 - k) * 2)) + ')'; if (p.life <= 0) p.el.style.opacity = 0; }
@@ -1664,5 +1705,6 @@ window.__pr = { get state() { return state; }, stats, startSong, fire, setAim: s
 const TOYBOX = /\/toybox\//.test(location.pathname) ? '../index.html' : /github\.io$/.test(location.hostname) ? 'https://crismiranda89.github.io/toybox/' : '/static/toybox/index.html';
 document.querySelectorAll('.homeBtn').forEach(b => { b.onclick = e => { e.stopPropagation(); try { if (typeof ac !== 'undefined' && ac) ac.suspend(); } catch (er) {} location.href = TOYBOX; }; });
 </script>
+<div id="getReady" class="hidden">Getting ready…</div>
 </body>
 </html>

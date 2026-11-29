@@ -10,8 +10,9 @@ import numpy as np
 
 HERE = pathlib.Path(__file__).parent
 OUT = HERE / 'out'
-MUSIC = HERE.parents[1] / 'pulserail-kids' / 'music'
-BPM = {'candy': 96, 'bubble': 104, 'rainbow': 112}
+sys.path.insert(0, str(HERE)); from gen import SONGS
+MUSIC_DIR = {'kids': HERE.parents[1] / 'pulserail-kids' / 'music', 'adult': HERE.parents[1] / 'pulserail' / 'music'}
+BPM = {k: v['bpm'] for k, v in SONGS.items()}
 SR, HOP = 22050, 256
 
 
@@ -93,6 +94,7 @@ def analyse(path):
 def use(sid, seed):
     src = OUT / f'{sid}-s{seed}.flac'
     a = analyse(src)
+    MUSIC = MUSIC_DIR[SONGS[sid].get('game', 'kids')]
     MUSIC.mkdir(exist_ok=True)
     dst = MUSIC / f'{sid}.mp3'
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(src), '-af', f"atempo={a['askBpm'] / a['realBpm']:.5f},loudnorm=I=-16:TP=-1.5:LRA=11", 
@@ -118,6 +120,9 @@ if __name__ == '__main__':
     else:
         for f in sorted(OUT.glob('*.flac')):
             if re.match(r'\w+-s\d+\.flac', f.name):
-                a = analyse(f)
+                try:
+                    a = analyse(f)
+                except Exception as e:
+                    print(f'{f.name:22} no clear beat ({e.__class__.__name__}: {e})'); continue
                 print(f"{a['file']:22} {a['dur']:5}s real {a['realBpm']:6} (ask {a['askBpm']})  beat {a['beat']:5}  "
                       f"wobble {a['wobbleMs']:3} ms  maxDrift {a['maxDrift']:3} ms  downbeat {a['downbeat']}s  sound@{a['firstSound']}s  drift {a['driftMs']}")

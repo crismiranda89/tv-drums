@@ -1,0 +1,23 @@
+{
+ "overpass": {
+  "file": "music/overpass.mp3",
+  "off": 1.088,
+  "seed": 1082,
+  "stretch": 1.0,
+  "model": "ACE-Step 1.5 turbo"
+ },
+ "pursuit": {
+  "file": "music/pursuit.mp3",
+  "off": 0.54,
+  "seed": 1081,
+  "stretch": 0.99184,
+  "model": "ACE-Step 1.5 turbo"
+ },
+ "redline": {
+  "file": "music/redline.mp3",
+  "off": 0.236,
+  "seed": 1081,
+  "stretch": 0.98995,
+  "model": "ACE-Step 1.5 turbo"
+ }
+}
