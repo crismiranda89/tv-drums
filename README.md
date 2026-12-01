@@ -19,3 +19,9 @@ Play: https://crismiranda89.github.io/tv-drums/pulserail/ opens a "Who's playing
 **Benchmark (hands-free performance test):** add `?bench=1` to either game's link (or press Benchmark in the menu). The game plays itself for about 1.5 minutes (steady play, the Measure, three quality levels, every weapon), then shows the two QR codes to scan with a phone (it also tries to send the log straight to Jarvis in the background and says on screen whether that worked).
 
 Pulse Rail Arcade (new, A1): https://crismiranda89.github.io/tv-drums/pulserail/arcade.html — a 90s-style light-gun mode on the same engine: threat rings on each robot (shoot before red), robots step out of doorways in the buildings, reload with ↓ or by itself (no cover since A2: hard with a remote), core shots, don't-shoot citizens, a route fork (Skyway / Underpass) and a boss. Versions: `pulserail/arcade-a1.html`, `arcade-a2.html`, `arcade-a3.html` (A3: robots always placed on screen, long waves end).
+
+## Star Blade (Espada de Luz)
+
+Light-blade rhythm game for the TV pointer remote: the blade rises from below the screen to the pointer; boxes, balls and stars fly in on the beat and are cut by sweeping the blade through them. Three levels: **Touch** (any touch cuts), **Slice** (boxes show an arrow, 4 directions; balls any way), **Master** (8 directions, faster, pairs). No way to lose. D-pad remotes: an arrow swings the blade that way through the nearest object. Same songs as Pulse Rail Kids (recorded tracks, synth fallback) and the same engine tricks (device profile, 1280 px on TVs, baked lighting, instanced sparks, shader warm-up, auto-tune quality ladder, play logs to Jarvis).
+
+Play: https://crismiranda89.github.io/tv-drums/saber/ · `?auto=1&level=0|1|2&song=0|1|2` = the bot plays (tests/demos) · blue key or D = fps/quality overlay.
